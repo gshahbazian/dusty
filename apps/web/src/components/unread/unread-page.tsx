@@ -144,8 +144,8 @@ function UnreadSnapshot({
   }
 
   // Built when a key is pressed, so every command sees current state.
-  useCommands((command, count) => {
-    const run = commandsFor({
+  useCommands('page', () =>
+    commandsFor({
       rows,
       cursor,
       openId: articleId,
@@ -175,14 +175,8 @@ function UnreadSnapshot({
         // was; then make sure all of it shows.
         if (target !== undefined) moveTo(target)
       },
-    })[command]
-
-    if (run === undefined) return false
-
-    run(count)
-
-    return true
-  })
+    })
+  )
 
   return (
     <div className="flex h-full">

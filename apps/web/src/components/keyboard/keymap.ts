@@ -1,6 +1,9 @@
+import type { RegisterableHotkey } from '@tanstack/react-hotkeys'
+
 /**
  * Every keyboard shortcut, in one table. Key handling and the `?` overlay
  * both read it, so the overlay is always the truth about what is bound.
+ * Keys are TanStack Hotkeys' syntax: a capital letter needs its `Shift+`.
  */
 export type Command =
   | 'down'
@@ -29,122 +32,118 @@ export type Command =
 
 export interface Binding {
   readonly command: Command
-  /** Each way to type it, as key tokens: `['g', 'g']`, `['Ctrl-d']`. */
-  readonly sequences: readonly (readonly string[])[]
+  /** Each way to type it: a chord (`'Control+D'`) or a sequence (`['G', 'G']`). */
+  readonly keys: readonly RegisterableHotkey[]
   /** What it does on a list. */
   readonly list: string
   /** What it does with an article open, when that differs. */
   readonly article?: string
-  /** Takes a count, as in `5j`. */
-  readonly counted?: boolean
+  /** Works on every page (the app binds it), not just a list. */
+  readonly everywhere?: boolean
 }
 
 export const BINDINGS: readonly Binding[] = [
   {
     command: 'down',
-    sequences: [['j']],
+    keys: ['J'],
     list: 'Next row',
     article: 'Open the next article',
-    counted: true,
   },
   {
     command: 'up',
-    sequences: [['k']],
+    keys: ['K'],
     list: 'Previous row',
     article: 'Open the previous article',
-    counted: true,
   },
   {
     command: 'scrollDown',
-    sequences: [['ArrowDown']],
+    keys: ['ArrowDown'],
     list: 'Next row',
     article: 'Scroll the article down',
-    counted: true,
   },
   {
     command: 'scrollUp',
-    sequences: [['ArrowUp']],
+    keys: ['ArrowUp'],
     list: 'Previous row',
     article: 'Scroll the article up',
-    counted: true,
   },
   {
     command: 'pageDown',
-    sequences: [['Space']],
+    keys: ['Space'],
     list: 'Half a page down',
     article: 'Scroll the article a page down',
   },
   {
     command: 'pageUp',
-    sequences: [['Shift-Space']],
+    keys: ['Shift+Space'],
     list: 'Half a page up',
     article: 'Scroll the article a page up',
   },
-  { command: 'first', sequences: [['g', 'g']], list: 'First row' },
-  { command: 'last', sequences: [['G']], list: 'Last row' },
+  { command: 'first', keys: [['G', 'G']], list: 'First row' },
+  { command: 'last', keys: ['Shift+G'], list: 'Last row' },
   {
     command: 'halfPageDown',
-    sequences: [['Ctrl-d']],
+    keys: ['Control+D'],
     list: 'Half a page down',
     article: 'Scroll the article half a page down',
   },
   {
     command: 'halfPageUp',
-    sequences: [['Ctrl-u']],
+    keys: ['Control+U'],
     list: 'Half a page up',
     article: 'Scroll the article half a page up',
   },
   {
     command: 'open',
-    sequences: [['Enter']],
+    keys: ['Enter'],
     list: 'Open the article',
     article: 'Nothing (already open)',
   },
   {
     command: 'close',
-    sequences: [['Escape'], ['q']],
+    keys: ['Escape', 'Q'],
     list: 'Nothing (no article open)',
     article: 'Close the article',
   },
   {
     command: 'openOriginal',
-    sequences: [['o']],
+    keys: ['O'],
     list: 'Open the original page in a new tab',
   },
-  { command: 'toggleRead', sequences: [['m']], list: 'Mark read or unread' },
+  { command: 'toggleRead', keys: ['M'], list: 'Mark read or unread' },
   {
     command: 'markAllAbove',
-    sequences: [['A']],
+    keys: ['Shift+A'],
     list: 'Mark all above as read',
   },
-  { command: 'undo', sequences: [['u']], list: 'Undo the last mark' },
-  { command: 'refresh', sequences: [['r']], list: 'Refresh' },
+  { command: 'undo', keys: ['U'], list: 'Undo the last mark' },
+  { command: 'refresh', keys: ['R'], list: 'Refresh' },
   {
     command: 'showNewArticles',
-    sequences: [['R']],
+    keys: ['Shift+R'],
     list: 'Load new articles (reload the list, without a sync)',
   },
-  { command: 'nextFeed', sequences: [[']']], list: 'Next feed' },
-  { command: 'previousFeed', sequences: [['[']], list: 'Previous feed' },
+  { command: 'nextFeed', keys: [']'], list: 'Next feed' },
+  { command: 'previousFeed', keys: ['['], list: 'Previous feed' },
   {
     command: 'goToAllUnread',
-    sequences: [['g', 'a']],
+    everywhere: true,
+    keys: [['G', 'A']],
     list: 'Go to all unread',
   },
   {
     command: 'goToSettings',
-    sequences: [['g', 's']],
+    everywhere: true,
+    keys: [['G', 'S']],
     list: 'Go to settings',
   },
-  { command: 'help', sequences: [['?']], list: 'Show these shortcuts' },
+  {
+    command: 'help',
+    keys: ['?'],
+    list: 'Show these shortcuts',
+    everywhere: true,
+  },
 ]
 
-const LABELS = new Map([
-  ['Escape', 'Esc'],
-  ['ArrowDown', '↓'],
-  ['ArrowUp', '↑'],
-])
-
-/** How a sequence is written in the overlay: `gg`, `Ctrl-d`, `Esc`, `↓`. */
-export const sequenceLabel = (sequence: readonly string[]): string =>
-  sequence.map((token) => LABELS.get(token) ?? token).join('')
+/** What a page can do right now; a command left out lets its keys through. */
+export type Commands = Partial<Record<Command, () => void>>

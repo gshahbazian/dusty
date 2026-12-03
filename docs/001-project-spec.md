@@ -211,7 +211,6 @@ Every triage action can be done from the keyboard with vim-style keys, so a full
 | Keys | Action |
 | --- | --- |
 | `j` / `k` | Next / previous row |
-| `5j`, `5k` | Move by a count |
 | `gg` / `G` | First / last row |
 | `Ctrl-d` / `Ctrl-u` | Half a page down / up |
 | `Enter` | Open the article |
@@ -232,7 +231,7 @@ Every triage action can be done from the keyboard with vim-style keys, so a full
 - `A` acts on the row the cursor is on, with the same guarantees as Mark all above as read.
 - With an article open, `j` / `k` open the next or previous article in its place, so moving on never needs closing first; the arrow keys, Space and `Ctrl-d` / `Ctrl-u` scroll the text.
 - Shortcuts are off while typing in a field, so adding a feed URL never fires an action.
-- Multi-key sequences (`gg`, `ga`, counts) time out cleanly if not finished.
+- Multi-key sequences (`gg`, `ga`) time out cleanly if not finished.
 - The `?` overlay is the source of truth for what is bound.
 
 ## Mobile

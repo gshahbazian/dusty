@@ -34,7 +34,7 @@ const setup = (state: {
   const record = (name: string) => (value: number | string) =>
     calls.push(`${name}(${value})`)
 
-  /** For actions that take nothing (a key's count is ignored). */
+  /** For actions that take nothing. */
   const called = (name: string) => () => calls.push(name)
 
   const commands = commandsFor({
@@ -66,27 +66,32 @@ const setup = (state: {
 }
 
 describe('moving on the list', () => {
-  test('j / k move the cursor, by a count, stopping at either end', () => {
-    const { commands, calls } = setup({ cursor: 1 })
+  test('j / k move the cursor one row, stopping at either end', () => {
+    const middle = setup({ cursor: 1 })
 
-    commands.down?.(1)
-    commands.down?.(5)
-    commands.up?.(1)
-    commands.up?.(9)
-    expect(calls).toEqual(['moveTo(2)', 'moveTo(3)', 'moveTo(0)', 'moveTo(0)'])
+    middle.commands.down?.()
+    middle.commands.up?.()
+    expect(middle.calls).toEqual(['moveTo(2)', 'moveTo(0)'])
+
+    const bottom = setup({ cursor: 3 })
+    const top = setup({ cursor: 0 })
+
+    bottom.commands.down?.()
+    top.commands.up?.()
+    expect([...bottom.calls, ...top.calls]).toEqual(['moveTo(3)', 'moveTo(0)'])
   })
 
   test('arrows move the cursor; gg / G go to the ends; Enter opens', () => {
     const { commands, calls } = setup({ cursor: 2 })
 
-    commands.scrollDown?.(1)
-    commands.scrollUp?.(2)
-    commands.first?.(1)
-    commands.last?.(1)
-    commands.open?.(1)
+    commands.scrollDown?.()
+    commands.scrollUp?.()
+    commands.first?.()
+    commands.last?.()
+    commands.open?.()
     expect(calls).toEqual([
       'moveTo(3)',
-      'moveTo(0)',
+      'moveTo(1)',
       'moveTo(0)',
       'moveTo(3)',
       'open(2)',
@@ -96,8 +101,8 @@ describe('moving on the list', () => {
   test('Space and Ctrl-d / Ctrl-u move the list half a page', () => {
     const { commands, calls } = setup({})
 
-    commands.pageDown?.(1)
-    commands.halfPageUp?.(1)
+    commands.pageDown?.()
+    commands.halfPageUp?.()
     expect(calls).toEqual(['halfPage(1)', 'halfPage(-1)'])
   })
 })
@@ -106,28 +111,28 @@ describe('with an article open', () => {
   test('j / k open the next and previous article in its place', () => {
     const { commands, calls } = setup({ cursor: 1, openId: 11 })
 
-    commands.down?.(1)
-    commands.up?.(1)
+    commands.down?.()
+    commands.up?.()
     expect(calls).toEqual(['open(2)', 'open(0)'])
   })
 
   test('opened from a link (not in the list): j starts at the top, k does nothing', () => {
     const { commands, calls } = setup({ cursor: 0, openId: 99 })
 
-    commands.up?.(1)
-    commands.down?.(1)
+    commands.up?.()
+    commands.down?.()
     expect(calls).toEqual(['open(0)'])
   })
 
   test('arrows and Space scroll the article; Esc closes it', () => {
     const { commands, calls } = setup({ openId: 10 })
 
-    commands.scrollDown?.(2)
-    commands.pageDown?.(1)
-    commands.halfPageUp?.(1)
-    commands.close?.(1)
+    commands.scrollDown?.()
+    commands.pageDown?.()
+    commands.halfPageUp?.()
+    commands.close?.()
     expect(calls).toEqual([
-      'scrollArticle(128)',
+      'scrollArticle(64)',
       'scrollArticle(900)',
       'scrollArticle(-500)',
       'close',
@@ -144,8 +149,8 @@ describe('marking', () => {
     const unread = setup({ cursor: 1 })
     const read = setup({ cursor: 1, read: [11] })
 
-    unread.commands.toggleRead?.(1)
-    read.commands.toggleRead?.(1)
+    unread.commands.toggleRead?.()
+    read.commands.toggleRead?.()
     expect([...unread.calls, ...read.calls]).toEqual([
       'markOneRead(11)',
       'markOneUnread(11)',
@@ -155,7 +160,7 @@ describe('marking', () => {
   test('m acts on the open article, even one not in the list', () => {
     const { commands, calls } = setup({ cursor: 0, openId: 99, read: [99] })
 
-    commands.toggleRead?.(1)
+    commands.toggleRead?.()
     expect(calls).toEqual(['markOneUnread(99)'])
   })
 
@@ -163,8 +168,8 @@ describe('marking', () => {
     const below = setup({ cursor: 2 })
     const top = setup({ cursor: 0 })
 
-    below.commands.markAllAbove?.(1)
-    top.commands.markAllAbove?.(1)
+    below.commands.markAllAbove?.()
+    top.commands.markAllAbove?.()
     expect([...below.calls, ...top.calls]).toEqual([
       'markAllAbove(12)',
       'say(Nothing above this row.)',
@@ -174,16 +179,16 @@ describe('marking', () => {
   test('m, A and u wait while a write is in flight', () => {
     const { commands, calls } = setup({ cursor: 2, busy: true })
 
-    commands.toggleRead?.(1)
-    commands.markAllAbove?.(1)
-    commands.undo?.(1)
+    commands.toggleRead?.()
+    commands.markAllAbove?.()
+    commands.undo?.()
     expect(calls).toEqual([])
   })
 
   test('u undoes the last action', () => {
     const { commands, calls } = setup({})
 
-    commands.undo?.(1)
+    commands.undo?.()
     expect(calls).toEqual(['undoLast'])
   })
 })
@@ -193,8 +198,8 @@ describe('everything else', () => {
     const withUrl = setup({ cursor: 0 })
     const withoutUrl = setup({ cursor: 2 })
 
-    withUrl.commands.openOriginal?.(1)
-    withoutUrl.commands.openOriginal?.(1)
+    withUrl.commands.openOriginal?.()
+    withoutUrl.commands.openOriginal?.()
     expect([...withUrl.calls, ...withoutUrl.calls]).toEqual([
       'openUrl(https://a.test/10)',
       'say(This article has no original page.)',
@@ -204,10 +209,10 @@ describe('everything else', () => {
   test('r, R, ] and [ work on an empty list; row commands do not', () => {
     const { commands, calls } = setup({ rows: [], cursor: -1 })
 
-    commands.refresh?.(1)
-    commands.showNewArticles?.(1)
-    commands.nextFeed?.(1)
-    commands.previousFeed?.(1)
+    commands.refresh?.()
+    commands.showNewArticles?.()
+    commands.nextFeed?.()
+    commands.previousFeed?.()
     expect(calls).toEqual([
       'refresh',
       'showNewArticles',

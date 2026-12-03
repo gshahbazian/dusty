@@ -41,7 +41,7 @@ test('a triage pass by keyboard alone', async ({ page, request }) => {
   await expectCursorOn(page, 'Generated 6')
   await keys(page, 'j')
   await expectCursorOn(page, 'Generated 5')
-  await keys(page, '2', 'j')
+  await keys(page, 'j', 'j')
   await expectCursorOn(page, 'Generated 3')
   await keys(page, 'k')
   await expectCursorOn(page, 'Generated 4')
@@ -75,7 +75,7 @@ test('a triage pass by keyboard alone', async ({ page, request }) => {
 
   // `A` on Generated 3: above it are 6, 5 (already read) and 4. Only 6 and
   // 4 change, and the late Generated 7 is never touched.
-  await keys(page, '3', 'j')
+  await keys(page, 'j', 'j', 'j')
   await expectCursorOn(page, 'Generated 3')
   await keys(page, 'Shift+A')
   await expect(page.getByText('Marked 2 articles above as read.')).toBeVisible()

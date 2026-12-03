@@ -1,6 +1,6 @@
 import type { ArticleRow } from '@dusty/db'
 
-import type { Command } from '#/components/keyboard/keymap'
+import type { Commands } from '#/components/keyboard/keymap'
 import { moveCursor } from '#/components/unread/cursor'
 
 /**
@@ -52,8 +52,6 @@ export interface CommandList {
   readonly markOneUnread: (id: number) => void
   readonly markAllAbove: (id: number) => void
 }
-
-export type Commands = Partial<Record<Command, (count: number) => void>>
 
 /** What each command does on this list, given where the cursor is. */
 export function commandsFor(page: {
@@ -148,10 +146,10 @@ export function commandsFor(page: {
 
   return {
     ...always,
-    down: (count) => step(count),
-    up: (count) => step(-count),
-    scrollDown: (count) => scroll(count),
-    scrollUp: (count) => scroll(-count),
+    down: () => step(1),
+    up: () => step(-1),
+    scrollDown: () => scroll(1),
+    scrollUp: () => scroll(-1),
     first: () => page.moveTo(0),
     last: () => page.moveTo(rows.length - 1),
     halfPageDown: () => pageBy(1, 0.5),

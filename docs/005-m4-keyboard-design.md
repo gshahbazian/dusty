@@ -38,7 +38,7 @@ point is the right elements, working:
   view. This is measured against the live scroll position: TanStack
   Virtual's own `scrollToIndex` with `align: 'auto'` works from a scroll
   offset that lags a frame, and scrolled back over our own scrolling
-  (seen as `Ctrl-d` not scrolling). Far jumps (`G`, big counts) still go
+  (seen as `Ctrl-d` not scrolling). Far jumps (`G`) still go
   to the virtualizer, which measures rows as it gets there.
 - After a refresh the cursor goes back to the same article if the new list
   still has it, else to the top (the spec's rule). The id lives above the
@@ -56,8 +56,8 @@ bound.
 
 | Keys | List | Article open |
 | --- | --- | --- |
-| `j` / `k` (count) | Next / previous row | Next / previous article, opened in place |
-| `↓` / `↑` (count) | Next / previous row | Scroll the article down / up |
+| `j` / `k` | Next / previous row | Next / previous article, opened in place |
+| `↓` / `↑` | Next / previous row | Scroll the article down / up |
 | `Space` / `Shift-Space` | Half a page down / up | Scroll the article a page down / up |
 | `gg` / `G` | First / last row | First / last row |
 | `Ctrl-d` / `Ctrl-u` | Half a page down / up | Scroll the article half a page |
@@ -79,7 +79,6 @@ bound.
   scroll it. (Changed after deploying M5: first, `j` / `k` scrolled the
   article and `J` / `K` moved on, which, with the article beside the list,
   made `j` look broken after clicking a row.)
-- Counts (`5j`) apply to `j`, `k` and the arrow keys, capped at 999.
 - `A` calls the same `markAllAbove(cursorId)` the button does: the ids of
   the rows above on screen, plus the list's snapshot time. The guarantees
   come from the same code, not a copy of it.
@@ -100,25 +99,28 @@ bound.
 
 ## Key handling
 
-- One `keydown` listener on the window, in the app shell. Pages register
-  what their commands do; the shell owns the parser, the go-to commands
-  and the `?` overlay.
-- The parser (`key-parser.ts`) is pure and unit tested: it takes a key and
-  the time and returns a command with its count, "waiting for more", or
-  nothing. A count or a `g` waits at most 1 s for the next key; after that
-  the pending keys are dropped, so a stray `g` never turns a later key into
-  something else. A key that doesn't finish what is pending drops it and
-  counts on its own (`g` then `Ctrl-d` is `Ctrl-d`): a swallowed key would
-  reach the browser, and `Ctrl-d` there bookmarks the page. Pending keys show in a small hint at the bottom of the
-  screen while they wait.
-- Keys are ignored while typing (in an input, textarea, select or
-  contenteditable), while composing text (IME), and with Cmd or Alt held,
-  so browser and system shortcuts are untouched. Ctrl is used only for
+- TanStack Hotkeys (`@tanstack/react-hotkeys`) does the listening.
+  `keymap.ts` is still the one table; `useCommands` binds its keys, the
+  app shell those marked `everywhere` (`ga`, `gs`, `?`) and the unread
+  page the rest. A page's commands are built when a key is pressed, so
+  they see current state, and a key whose command the page can't run now
+  is left to the browser (Space still scrolls the settings page).
+  (Changed after M5: a hand-written parser did this, with vim counts like
+  `5j`, which went unused and were dropped.)
+- A `g` waits at most 1 s for its next key; after that it is dropped, so a
+  stray `g` never turns a later key into something else. A key that
+  doesn't finish a sequence still fires on its own (`g` then `Ctrl-d` is
+  `Ctrl-d`). The keys of a sequence typed so far show in a small hint at
+  the bottom of the screen while they wait.
+- The library leaves alone keys typed in a field (input, textarea, select,
+  contenteditable), while composing text (IME), Enter / Space on a focused
+  button or link, and any chord whose modifiers don't match exactly, so
+  browser and system shortcuts are untouched. Ctrl is used only for
   `Ctrl-d` / `Ctrl-u`.
-- While the `?` overlay is open, only `Esc`, `q` and `?` do anything (they
-  close it).
-- A handled key calls `preventDefault`, so `Ctrl-d` doesn't bookmark and
-  `/`-style browser defaults don't fire; unbound keys are left alone.
+- While a dialog or menu is open, no binding fires (Esc is the dialog's or
+  menu's own); with the `?` overlay open, `q` and `?` also close it.
+- A handled key calls `preventDefault`, so `Ctrl-d` doesn't bookmark;
+  unbound keys are left alone.
 
 ## Long lists
 
@@ -174,10 +176,9 @@ bound.
 
 ## Tests
 
-- Unit: the key parser (counts, `gg` / `ga` / `gs`, timeouts, unknown
-  keys), the typing and modifier guard, cursor moves (clamping, after
-  refresh), feed order for `]` / `[`, and that every binding in the table
-  reaches a command.
+- Unit: the table (no two bindings share keys, no sequence starts with a
+  bound key), cursor moves (clamping, after refresh) and feed order for
+  `]` / `[`.
 - D1: the 5,000-row cap and that counts still count everything.
 - Playwright: a full triage pass by keyboard (move, open, scroll, next
   article, close, toggle read, `A` with a sync landing in between, undo,
