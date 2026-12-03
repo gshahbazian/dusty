@@ -111,8 +111,12 @@ export function ArticleListItem({
         style={{ transform: `translateY(${offset}px)` }}
         className={cn(
           'hover:bg-muted/50 absolute top-0 left-0 w-full border-b px-3 py-3',
-          read && 'opacity-50',
           open && 'bg-muted',
+          // Read rows are dimmed by halving the contents, border and
+          // background, not with opacity on the row itself, so the cursor
+          // bar below stays at full colour.
+          read && 'hover:bg-muted/25 border-border/50 *:opacity-50',
+          read && open && 'bg-muted/50',
           cursor &&
             'before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary'
         )}
