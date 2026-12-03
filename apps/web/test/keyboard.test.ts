@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { BINDINGS } from '#/components/keyboard/keymap'
+import { BINDINGS, keyLabel } from '#/components/keyboard/keymap'
 import {
   cursorIndex,
   feedFromPath,
@@ -9,6 +9,33 @@ import {
 } from '#/components/unread/cursor'
 
 describe('keymap', () => {
+  test('the overlay writes keys as typed, vim style', () => {
+    const labels = new Map(
+      BINDINGS.map((binding) => [
+        binding.command,
+        binding.keys.map(keyLabel).join(' '),
+      ])
+    )
+
+    expect(Object.fromEntries(labels)).toMatchObject({
+      down: 'j',
+      scrollDown: '↓',
+      pageDown: 'Space',
+      pageUp: 'Shift-Space',
+      first: 'gg',
+      last: 'G',
+      halfPageDown: 'Ctrl-d',
+      open: 'Enter',
+      close: 'Esc q',
+      markAllAbove: 'A',
+      refresh: 'r',
+      showNewArticles: 'R',
+      nextFeed: ']',
+      goToAllUnread: 'ga',
+      help: '?',
+    })
+  })
+
   test('no two bindings share keys', () => {
     const keys = BINDINGS.flatMap((binding) =>
       binding.keys.map((hotkey) => JSON.stringify(hotkey))

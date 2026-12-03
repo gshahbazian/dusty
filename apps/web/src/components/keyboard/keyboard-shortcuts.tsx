@@ -1,8 +1,4 @@
-import {
-  useFormatForDisplay,
-  useHotkeyRegistrations,
-  useHotkeys,
-} from '@tanstack/react-hotkeys'
+import { useHotkeyRegistrations, useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
@@ -13,7 +9,7 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 
-import { BINDINGS, type Commands } from '#/components/keyboard/keymap'
+import { BINDINGS, keyLabel, type Commands } from '#/components/keyboard/keymap'
 
 /**
  * While a dialog (the `?` overlay) or a menu (a row's right-click menu) is
@@ -88,7 +84,6 @@ export function KeyboardShortcuts({ children }: { children: ReactNode }) {
 /** The start of a sequence typed so far (`g`), until it ends or times out. */
 function PendingKeys() {
   const registrations = useHotkeyRegistrations()
-  const format = useFormatForDisplay()
 
   const pending = registrations.find(
     (registration) =>
@@ -102,7 +97,7 @@ function PendingKeys() {
       aria-hidden="true"
       className="bg-primary text-primary-foreground fixed right-4 bottom-4 z-40 px-2 py-1 font-mono text-sm"
     >
-      {format(pending.hotkey.slice(0, pending.matchedStepCount))}
+      {keyLabel(pending.hotkey.slice(0, pending.matchedStepCount))}
     </p>
   )
 }
@@ -115,8 +110,6 @@ function ShortcutsHelp({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const format = useFormatForDisplay()
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
@@ -137,10 +130,10 @@ function ShortcutsHelp({
                 <td className="py-1.5 pr-3 whitespace-nowrap">
                   {binding.keys.map((hotkey) => (
                     <kbd
-                      key={format(hotkey)}
+                      key={keyLabel(hotkey)}
                       className="mr-1 border px-1.5 font-mono"
                     >
-                      {format(hotkey)}
+                      {keyLabel(hotkey)}
                     </kbd>
                   ))}
                 </td>
