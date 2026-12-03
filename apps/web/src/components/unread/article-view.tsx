@@ -17,8 +17,12 @@ export function ArticleView({ articleId }: { articleId: number }) {
   const query = useQuery(articleQuery(articleId))
 
   return (
-    // Room at the bottom on a phone, where the mobile article bar sits.
-    <article aria-label="Article" className="p-4 pb-28 lg:pb-4">
+    // Room at the bottom on a phone, where the mobile article bar sits. On
+    // a wide screen there's room above and below, more on a taller screen.
+    <article
+      aria-label="Article"
+      className="p-4 pb-28 lg:py-[clamp(1rem,7dvh,6rem)]"
+    >
       <div className="mx-auto max-w-2xl">
         {query.isError && (
           <p className="text-destructive">
@@ -39,7 +43,7 @@ export function ArticleView({ articleId }: { articleId: number }) {
 function ArticleBody({ article }: { article: Article }) {
   return (
     <>
-      <header className="mb-4">
+      <header className="mb-7">
         {/* The feed's name links to its website's home page (sync keeps
             only http(s) addresses). */}
         <p className="text-muted-foreground text-sm">
