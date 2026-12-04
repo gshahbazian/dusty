@@ -1,4 +1,17 @@
 /**
+ * Whether a path could be a static file, so is worth asking the assets
+ * binding for. Server functions (`/_serverFn/<hash>`) never are. Asking
+ * anyway cost a lookup and logged a 404 "error" span on every server
+ * function call, which buried real errors in Observability.
+ *
+ * Other paths without an extension (`/`, `/feeds/12`) are still asked: in
+ * `alchemy dev` the binding is Vite, which serves `/@vite/client` and the
+ * like.
+ */
+export const mayBeAsset = (pathname: string): boolean =>
+  !pathname.startsWith('/_serverFn/')
+
+/**
  * How long the browser may keep a static file without asking again.
  *
  * Everything under `/assets/` is Vite's build output, each file named with

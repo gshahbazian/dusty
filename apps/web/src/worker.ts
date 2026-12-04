@@ -2,7 +2,7 @@ import startHandler from '@tanstack/react-start/server-entry'
 
 import type { WebEnv } from '~/alchemy.run'
 import { authFromEnv, type AuthProvider } from '#/server/auth/index'
-import { withAssetCaching } from '#/server/asset-cache'
+import { mayBeAsset, withAssetCaching } from '#/server/asset-cache'
 import { PUBLIC_PATHS } from '#/server/public-paths'
 import { createNonce, withSecurityHeaders } from '#/server/security-headers'
 
@@ -23,13 +23,14 @@ export default {
 
     // A fresh nonce per response: the CSP only lets scripts carrying it run.
     const csp = { nonce: createNonce(), dev: env.AUTH_MODE === 'dev' }
+    const { pathname } = new URL(request.url)
     const readsFile = request.method === 'GET' || request.method === 'HEAD'
 
     // The home screen icon, for anyone (see `PUBLIC_PATHS`).
     if (
       env.ASSETS !== undefined &&
       readsFile &&
-      PUBLIC_PATHS.includes(new URL(request.url).pathname)
+      PUBLIC_PATHS.includes(pathname)
     ) {
       return withSecurityHeaders(await env.ASSETS.fetch(request), csp)
     }
@@ -43,7 +44,7 @@ export default {
       )
     }
 
-    if (env.ASSETS !== undefined && readsFile) {
+    if (env.ASSETS !== undefined && readsFile && mayBeAsset(pathname)) {
       const asset = await env.ASSETS.fetch(request)
 
       if (asset.status !== 404) {

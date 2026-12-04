@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { withAssetCaching } from '#/server/asset-cache'
+import { mayBeAsset, withAssetCaching } from '#/server/asset-cache'
 
 const cacheControl = (path: string, status = 200) =>
   withAssetCaching(
@@ -35,5 +35,20 @@ describe('asset caching', () => {
     expect(cacheControl('/assets/gone-abc123.js', 500)).toBe(
       'public, max-age=0, must-revalidate'
     )
+  })
+})
+
+describe('which paths may be static files', () => {
+  test('server functions go straight to the app', () => {
+    expect(mayBeAsset('/_serverFn/d11b6d308fa2c856d4f9aeef41be361c')).toBe(
+      false
+    )
+  })
+
+  test('everything else is looked up first', () => {
+    expect(mayBeAsset('/assets/styles-Ce3vqsJN.css')).toBe(true)
+    expect(mayBeAsset('/manifest.webmanifest')).toBe(true)
+    expect(mayBeAsset('/')).toBe(true)
+    expect(mayBeAsset('/@vite/client')).toBe(true)
   })
 })
