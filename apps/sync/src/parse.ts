@@ -101,8 +101,8 @@ export const parseFeed = (body: string, feedUrl: string): ParsedFeed => {
 const parseOrThrow = (body: string) => {
   try {
     return parseAnyFeed(body)
-  } catch (cause) {
-    throw new InvalidFeed('not a valid feed', { cause })
+  } catch (error) {
+    throw new InvalidFeed('not a valid feed', { cause: error })
   }
 }
 

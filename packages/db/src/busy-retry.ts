@@ -26,7 +26,9 @@ export const retryBusy = async <T>(
         giveUpAt - Date.now()
       )
 
-      await new Promise((resolve) => setTimeout(resolve, Math.max(delay, 0)))
+      await new Promise((resolve) => {
+        setTimeout(resolve, Math.max(delay, 0))
+      })
     }
   }
 }

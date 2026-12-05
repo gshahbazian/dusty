@@ -54,9 +54,9 @@ export const analyticsEngineMetrics = (dataset: DataPointWriter) => {
       try: () => dataset.writeDataPoint(point),
       catch: (cause) => cause,
     }).pipe(
-      Effect.catch((cause) =>
+      Effect.catch((error) =>
         Effect.logWarning('metrics write failed').pipe(
-          Effect.annotateLogs({ error: String(cause) })
+          Effect.annotateLogs({ error: String(error) })
         )
       )
     )

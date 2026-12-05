@@ -15,7 +15,7 @@ made after the spec are recorded below and in `docs/`.
 | `apps/web/src/server/auth/` | The only place that knows how login works. Everything else asks it "owner or nobody?".                                                  |
 | `apps/sync`                 | Sync service: an Effect-native Worker. Cron trigger plus a typed RPC method (`syncNow`) reached only via the web app's service binding. |
 | `packages/db`               | Drizzle schema, migrations and the SQL both apps share. Plain async functions over D1.                                                  |
-| `tools/oxlint/anti-slop`    | Vendored lint rules (ours to edit; see `PROVENANCE.md`).                                                                                |
+| `tools/oxlint/effect`       | Dusty's Effect lint rules. General rules come from Cloudflare's Oxlint preset.                                                          |
 | `.agents/skills/`           | Agent skills (also visible as `.claude/skills`).                                                                                        |
 
 ## Skills
@@ -38,7 +38,7 @@ Read the matching `SKILL.md` before doing these:
   Effect in the web app is `effect/Schema`, on purpose, to validate what
   comes in (server function input, search params, Unsplash's response).
 - All shared SQL lives in `packages/db`, tested against a real local D1
-  (`createTestD1`), never mocks. Module mocking is banned by lint.
+  (`createTestD1`). Do not mock modules.
 - Every server function uses the `ownerOnly` middleware.
 - Article HTML is untrusted. It is cleaned with a strict allowlist when
   stored and shown under a strict Content Security Policy.
@@ -59,7 +59,7 @@ Read the matching `SKILL.md` before doing these:
   inline at the component; Tailwind classes written inline on the JSX
   element, never kept in variables, constants or maps, and conditional
   classes joined with `cn` (`import { cn } from 'cn'`), never template
-  strings or ternaries. Lint enforces the first two.
+  strings or ternaries.
 - UI controls are shadcn components on Base UI (`components.json`, style
   `base-lyra`), in `apps/web/src/components/ui/`; add more with
   `pnpm dlx shadcn@latest add <name>` from `apps/web`, and import them as
@@ -81,8 +81,8 @@ Read the matching `SKILL.md` before doing these:
   refetch-on-focus off. Don't move lists into Query, or articles out of
   it. Read state lives in `useUnreadList`: ask `list.isRead(id)`; its
   writes also update the cached article's `readAt`.
-- Imports are never relative and never end in `.ts` / `.tsx`; lint
-  enforces both. Within a package, `#/…` (its `src/`, from the package's
+- Application imports are never relative and never end in `.ts` / `.tsx`.
+  Within a package, use `#/…` (its `src/`, from the package's
   `package.json` `imports`; the sync tests also have `#test/…`). Another
   package by its name: `@dusty/db`, `@dusty/sync/contract`,
   `@dusty/sync/urls` (its `exports`), never `~/packages/…` / `~/apps/…`.
@@ -90,7 +90,7 @@ Read the matching `SKILL.md` before doing these:
   `~/infra/dev`, `~/alchemy.run`, `~/e2e/helpers`; `alchemy.run.ts` also
   reaches the sync Worker's source with it.
 - File names are kebab-case: `article-list-item.tsx`, `use-unread-list.ts`,
-  `001-project-spec.md`. Lint enforces it for code (`unicorn/filename-case`).
+  `001-project-spec.md`.
   The exceptions are names that tools look for (`README.md`, `AGENTS.md`,
   `CLAUDE.md`, `SKILL.md`, `LICENSE`) and TanStack Router's route files
   (`__root.tsx`, `feeds.$feedId.tsx`, the generated `routeTree.gen.ts`).

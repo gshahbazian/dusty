@@ -209,7 +209,6 @@ function RenameForm({
         id={`rename-${subscription.id}`}
         name="title"
         defaultValue={subscription.customTitle ?? ''}
-        // oxlint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         onFocus={(event) => event.currentTarget.select()}
         onKeyDown={(event) => {

@@ -180,9 +180,16 @@ const readCapped = async (
   let total = 0
 
   for (;;) {
-    const { done, value } = await reader.read()
+    const result: ReadableStreamReadResult<unknown> = await reader.read()
+    const { done, value } = result
 
     if (done) break
+
+    if (!(value instanceof Uint8Array)) {
+      await reader.cancel()
+
+      throw new Error('Expected a byte stream in the feed response')
+    }
 
     total += value.byteLength
 

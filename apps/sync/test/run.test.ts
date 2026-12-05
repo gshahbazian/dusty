@@ -353,7 +353,9 @@ describe('a run', () => {
 
     const routes = {
       'https://slow.example.com/feed': async () => {
-        await new Promise((resolve) => setTimeout(resolve, 400))
+        await new Promise((resolve) => {
+          setTimeout(resolve, 400)
+        })
 
         return new Response(null, { status: 304 })
       },

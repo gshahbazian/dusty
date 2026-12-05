@@ -7,7 +7,7 @@ import { noServiceConstructorImportsRule } from "./rules/no-service-constructor-
 import { preferEffectMatchRule } from "./rules/prefer-effect-match.ts";
 
 const antiSlopEffectPlugin = eslintCompatPlugin({
-	meta: { name: "anti-slop-effect" },
+	meta: { name: "effect" },
 	rules: {
 		"no-manual-effect-error-tag": noManualEffectErrorTagRule,
 		"no-manual-tag-comparison": noManualTagComparisonRule,

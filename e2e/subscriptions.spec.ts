@@ -127,6 +127,7 @@ test('import from an OPML file', async ({ page }) => {
   await page.getByLabel('Choose an OPML file').setInputFiles({
     name: 'subscriptions.opml',
     mimeType: 'text/xml',
+    // oxlint-disable-next-line typescript/no-unsafe-call
     buffer: Buffer.from(opml),
   })
 

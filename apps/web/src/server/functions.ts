@@ -34,12 +34,12 @@ export const requestSync = createServerFn({ method: 'POST' })
     const sync = toRpcAsync<Sync>(context.env.SYNC)
 
     context.waitUntil(
-      sync.syncNow(trigger).catch((cause: unknown) => {
+      sync.syncNow(trigger).catch((error: unknown) => {
         console.error(
           JSON.stringify({
             msg: 'sync request failed',
             trigger,
-            error: String(cause),
+            error: String(error),
           })
         )
       })

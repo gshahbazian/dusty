@@ -18,7 +18,7 @@ export function ArticleView({ articleId }: { articleId: number }) {
       <div className="mx-auto max-w-2xl">
         {query.isError && (
           <p className="text-destructive">
-            Couldn't load the article. Please try again.
+            Couldn&apos;t load the article. Please try again.
           </p>
         )}
         {query.data === null && (
@@ -86,7 +86,6 @@ function ArticleHtml({ html }: { html: string }) {
   return (
     <div
       className="typeset typeset-article"
-      // oxlint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: prepared }}
     />
   )

@@ -197,7 +197,9 @@ function ImportStatus({
   if (step.kind === 'reading') return <p>Reading the file…</p>
 
   if (step.kind === 'invalid') {
-    return <p className="text-destructive">Couldn't import: {step.reason}.</p>
+    return (
+      <p className="text-destructive">Couldn&apos;t import: {step.reason}.</p>
+    )
   }
 
   if (step.kind === 'finished') {

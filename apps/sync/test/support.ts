@@ -19,7 +19,7 @@ export const testSettings = (
   scheduledBudgetMs: 60_000,
   onDemandBudgetMs: 60_000,
   concurrency: 6,
-  feedTimeoutMs: 2_000,
+  feedTimeoutMs: 2000,
   maxFeedBytes: 1024 * 1024,
   userAgent: 'Dusty-test',
   readRetentionMs: 14 * 24 * 3_600_000,
