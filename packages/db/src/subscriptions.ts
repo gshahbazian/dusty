@@ -6,14 +6,12 @@ import { feeds } from '#/schema'
 
 export interface FeedRef {
   readonly id: number
-  /** What the owner sees: their rename, else the feed's title, else its URL. */
   readonly title: string
   readonly url: string
 }
 
 const displayTitle = sql<string>`coalesce(${feeds.customTitle}, ${feeds.title}, ${feeds.url})`
 
-/** The subscription with exactly this URL, if any. */
 export const findFeedByUrl = async (
   db: Db,
   url: string
@@ -26,10 +24,6 @@ export const findFeedByUrl = async (
   return row ?? null
 }
 
-/**
- * Subscribe to a URL. Returns the new feed's id, or null if it is already
- * subscribed (the URL is unique, so two adds racing cannot both win).
- */
 export const insertFeed = async (
   db: Db,
   feed: {
@@ -51,7 +45,6 @@ export const insertFeed = async (
   return row?.id ?? null
 }
 
-/** Set the display title. An empty or missing title goes back to the feed's own. */
 export const renameFeed = async (
   db: Db,
   feedId: number,
@@ -68,11 +61,6 @@ export const renameFeed = async (
   return { renamed: rows.length > 0 }
 }
 
-/**
- * Unsubscribe. The feed's articles, their content and its pruned keys are
- * deleted with it (foreign keys cascade), so they leave every list and
- * count at once.
- */
 export const removeFeed = async (
   db: Db,
   feedId: number
@@ -85,12 +73,10 @@ export const removeFeed = async (
   return { removed: rows.length > 0 }
 }
 
-/** One row of the subscriptions view. */
 export interface Subscription {
   readonly id: number
   readonly url: string
   readonly title: string
-  /** The feed's own title, to show next to a rename. */
   readonly feedTitle: string | null
   readonly customTitle: string | null
   readonly siteUrl: string | null
@@ -105,10 +91,6 @@ export interface Subscription {
   readonly lastError: string | null
 }
 
-/**
- * Every subscription with its unread count and health, in one query. Health
- * uses `feedHealthSql`, the same definition the sync metrics count.
- */
 export const listSubscriptions = (
   db: Db,
   health: HealthOptions

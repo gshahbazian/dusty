@@ -75,10 +75,8 @@ describe('read state and counts', () => {
     expect(isRead(new Map(), 20, loadedRead)).toBe(true)
     expect(isRead(new Map(), 21, loadedRead)).toBe(false)
 
-    // Nothing changed yet: the counts are as loaded.
     expect(adjustedCounts(counts, loaded, new Map()).total).toBe(6)
 
-    // Marking the read one unread adds one; marking it read again, back.
     const unread = withRead(new Map(), [20], false)
 
     expect(isRead(unread, 20, loadedRead)).toBe(false)

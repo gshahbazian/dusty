@@ -27,7 +27,6 @@ afterEach(async () => {
   await dispose()
 })
 
-/** Claim as an on-demand trigger (with the skip window) unless scheduled. */
 const claim = (runId: string, trigger: SyncTrigger, now: number) =>
   claimSyncRun(db, trigger, {
     runId,
@@ -101,17 +100,14 @@ describe('finishSyncRun', () => {
   test("a slow run whose lease expired cannot release the next run's lock", async () => {
     await claim('slow', 'scheduled', START)
 
-    // The slow run's lease runs out and a second run takes over.
     const takeover = START + LEASE + 1
 
     await claim('second', 'scheduled', takeover)
 
-    // The slow run finally finishes. It must not free the second run's lock.
     expect(
       await finishSyncRun(db, 'slow', 'completed', takeover + 1000)
     ).toEqual({ released: false })
 
-    // So a third run is still refused while the second one runs.
     expect(await claim('third', 'scheduled', takeover + 2000)).toEqual({
       claimed: false,
       reason: 'running',

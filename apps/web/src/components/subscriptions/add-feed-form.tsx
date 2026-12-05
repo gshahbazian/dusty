@@ -10,7 +10,6 @@ import { Label } from '#/components/ui/label'
 
 import { addSubscription } from '#/server/subscriptions'
 
-/** What to say after an add, in plain words. */
 function resultMessage(result: AddFeedResult): string {
   if (result.status === 'added') {
     const count = result.itemsNew
@@ -26,10 +25,6 @@ function resultMessage(result: AddFeedResult): string {
   return `Couldn't add that: ${result.reason}.`
 }
 
-/**
- * Paste a feed URL, or a site's home page, to subscribe. The feed is
- * checked, its title shown, and its articles pulled straight away.
- */
 export function AddFeedForm({
   onAdded,
   onShowExisting,
@@ -79,8 +74,6 @@ export function AddFeedForm({
           disabled={add.isPending}
           className="flex-1"
         />
-        {/* Dimmed while the field is empty (submitting it empty is refused
-            by the browser, as the field is required). */}
         <Button
           type="submit"
           disabled={add.isPending}

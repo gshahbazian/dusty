@@ -4,18 +4,12 @@
 @import '@fontsource-variable/geist';
 @import './typeset.css';
 
-/*
- * Article content: the cleaned HTML from feeds, styled by Typeset
- * (typeset.css). Wide tables are wrapped in .typeset-scroll when the
- * article is prepared, so they scroll inside the column.
- */
 .typeset-article {
   --typeset-size: 1em;
   --typeset-leading: 1.75;
   --typeset-flow: 1.25em;
 }
 
-/* The theme's colours, fonts and radii as Tailwind utilities (shadcn). */
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
@@ -59,7 +53,6 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Light theme: the shadcn preset (base colour taupe, accent amber). */
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.147 0.004 49.3);
@@ -95,7 +88,6 @@
   --sidebar-ring: oklch(0.714 0.014 41.2);
 }
 
-/* Dark theme: follows the system setting (no .dark class). */
 @media (prefers-color-scheme: dark) {
   :root {
     --background: oklch(0.147 0.004 49.3);
@@ -132,7 +124,6 @@
   }
 }
 
-/* Page defaults: borders, focus rings, background, text and font. */
 @layer base {
   * {
     @apply border-border outline-ring/50;

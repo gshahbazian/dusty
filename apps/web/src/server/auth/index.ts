@@ -13,16 +13,11 @@ export interface AuthEnv {
   readonly ACCESS_AUD?: string
 }
 
-/** Refuses everyone. Used whenever auth config is missing or unknown. */
 export const denyAll: AuthProvider = {
   identify: async () => null,
   logoutUrl: '/',
 }
 
-/**
- * Pick the provider from config. Anything incomplete or unrecognised fails
- * closed: no one gets in.
- */
 export const authFromEnv = (env: AuthEnv): AuthProvider => {
   const { AUTH_MODE, OWNER_EMAIL, ACCESS_TEAM_DOMAIN, ACCESS_AUD } = env
 

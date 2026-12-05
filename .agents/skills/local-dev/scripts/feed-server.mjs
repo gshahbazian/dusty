@@ -1,17 +1,3 @@
-// Serve the sync test fixtures over HTTP for local dev, so syncs need no
-// internet. Supports ETag / If-None-Match, so a second sync gets a 304.
-//   node feed-server.mjs [port]      (default 5175)
-//
-// Routes:
-//   /<fixture file>   e.g. /rss.xml, /atom.xml, /feed.json, /hostile.xml
-//   /real/<file>      a saved real feed (fixtures/real, see sources.tsv)
-//   /status/<code>    answers with that HTTP status
-//   /slow             never answers (exercises the fetch timeout)
-//   /html             an HTML page, not a feed
-//   /generated.xml?run=<id>   an RSS feed of N items (3 to start, or
-//                             &count=<n> on the first request)
-//   /generated/add?run=<id>   adds one item to that feed, newer than the rest
-//                             (lets a test land new articles mid-test)
 import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -21,7 +7,6 @@ const root = join(import.meta.dirname, '../../../../apps/sync/test/fixtures')
 const port = Number(process.argv[2] ?? 5175)
 
 const types = {
-  // No charset: the XML declaration says which (see latin1.xml).
   '.xml': 'application/xml',
   '.json': 'application/feed+json; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -58,7 +43,6 @@ const serveFixture = async (name, request, response) => {
   response.writeHead(200, { 'content-type': contentType(name), etag }).end(body)
 }
 
-/** Item counts for /generated.xml, by `run`. */
 const generated = new Map()
 const GENERATED_START = Date.UTC(2026, 0, 1)
 

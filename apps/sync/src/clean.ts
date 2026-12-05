@@ -1,11 +1,6 @@
 import { isTag, isText, type ChildNode, type Element } from 'domhandler'
 import { DomUtils, parseDocument } from 'htmlparser2'
 
-/**
- * Article HTML comes from strangers, so only these tags and attributes
- * survive. No `style`, `class`, `id` or event handlers on anything. Links and
- * images must point at http(s) (links may also be `mailto:`).
- */
 const ALLOWED: ReadonlyMap<string, ReadonlySet<string>> = new Map(
   Object.entries({
     a: ['href', 'title'],
@@ -59,10 +54,6 @@ const ALLOWED: ReadonlyMap<string, ReadonlySet<string>> = new Map(
   }).map(([tag, attributes]) => [tag, new Set(attributes)])
 )
 
-/**
- * Removed together with everything inside them: code, styles, frames, forms,
- * and foreign content (SVG, MathML) whose parsing rules differ from HTML's.
- */
 const DROPPED = new Set([
   'script',
   'style',
@@ -90,7 +81,6 @@ const DROPPED = new Set([
 const LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:'])
 const IMAGE_PROTOCOLS = new Set(['http:', 'https:'])
 
-/** Which URL schemes an attribute may use, or null if it holds no URL. */
 const urlProtocols = (
   tag: string,
   name: string
@@ -102,7 +92,6 @@ const urlProtocols = (
   return null
 }
 
-/** A safe absolute URL, or null. Relative URLs resolve against `base`. */
 const safeUrl = (
   raw: string,
   base: string | null,
@@ -119,7 +108,6 @@ const safeUrl = (
   }
 }
 
-/** Keep only allowed attributes, with any URL made absolute and checked. */
 const allowedAttributes = (
   element: Element,
   allowed: ReadonlySet<string>,
@@ -145,9 +133,7 @@ const allowedAttributes = (
   return kept
 }
 
-/** Replace an element with its children. */
 const unwrap = (element: Element): void => {
-  // A copy: moving each child out changes `element.children` as we go.
   for (const child of element.children.slice()) {
     DomUtils.prepend(element, child)
   }
@@ -155,14 +141,11 @@ const unwrap = (element: Element): void => {
   DomUtils.removeElement(element)
 }
 
-/** Apply the allowlist to a subtree, in place. */
 const sanitize = (nodes: readonly ChildNode[], base: string | null): void => {
-  // A copy: removing or unwrapping a node changes `nodes` as we go.
   for (const node of nodes.slice()) {
     if (isText(node)) continue
 
     if (!isTag(node)) {
-      // Comments, CDATA, doctypes and processing instructions.
       DomUtils.removeElement(node)
       continue
     }
@@ -187,20 +170,9 @@ const sanitize = (nodes: readonly ChildNode[], base: string | null): void => {
   }
 }
 
-/**
- * Parse the way a browser does: entities are decoded, so `java&#115;cript:`
- * is seen for what it is, and an unclosed `<script>` swallows the rest of the
- * document instead of leaking its code into the article.
- */
 const parse = (html: string) =>
   parseDocument(html, { decodeEntities: true, lowerCaseTags: true })
 
-/**
- * Clean untrusted article HTML down to the allowlist. Unknown tags are
- * unwrapped (their text stays); dangerous ones are removed with their
- * content. The result is re-serialised, so every text and attribute value is
- * escaped again on the way out.
- */
 export const cleanHtml = (html: string, base: string | null): string => {
   const document = parse(html)
 
@@ -209,7 +181,6 @@ export const cleanHtml = (html: string, base: string | null): string => {
   return DomUtils.getOuterHTML(document, { encodeEntities: 'utf8' }).trim()
 }
 
-/** Elements that end a line: their text is kept apart from what follows. */
 const BLOCKS = new Set([
   'address',
   'article',
@@ -243,7 +214,6 @@ const BLOCKS = new Set([
   'ul',
 ])
 
-/** The text of nodes, a space after each block so paragraphs stay apart. */
 const textOf = (nodes: readonly ChildNode[]): string =>
   nodes
     .map((node) => {
@@ -257,7 +227,6 @@ const textOf = (nodes: readonly ChildNode[]): string =>
     })
     .join('')
 
-/** HTML (or text with entities) as plain text, whitespace collapsed. */
 export const toPlainText = (html: string): string => {
   const document = parse(html)
 
@@ -268,7 +237,6 @@ export const toPlainText = (html: string): string => {
 
 const EXCERPT_LENGTH = 280
 
-/** A short plain-text summary for list rows. */
 export const excerptOf = (html: string): string | null => {
   const text = toPlainText(html)
 

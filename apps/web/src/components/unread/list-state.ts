@@ -2,30 +2,19 @@ import type { ArticleRow, FeedCount } from '@dusty/db'
 
 import { compareNames } from '#/lib/names'
 
-/**
- * Read state the page has learned since the list was loaded, by article id
- * (true = read). Only server-confirmed changes go in here.
- */
 export type ReadOverrides = ReadonlyMap<number, boolean>
 
-/** The ids of the rows that were already read when the list loaded. */
 export const readWhenLoaded = (
   rows: readonly ArticleRow[]
 ): ReadonlySet<number> =>
   new Set(rows.flatMap((row) => (row.readAt === null ? [] : [row.id])))
 
-/**
- * Whether an article is read now: what the page has learned since loading,
- * else how the list loaded it (an unread list loads every row unread; a
- * feed's "all" list loads some read).
- */
 export const isRead = (
   overrides: ReadOverrides,
   id: number,
   loadedRead: ReadonlySet<number> = new Set()
 ): boolean => overrides.get(id) ?? loadedRead.has(id)
 
-/** The overrides with these articles set to read (or unread). */
 export const withRead = (
   overrides: ReadOverrides,
   ids: readonly number[],
@@ -38,11 +27,6 @@ export const withRead = (
   return next
 }
 
-/**
- * Exactly the rows above the chosen one, in on-screen order. Rows already
- * read are included: the server leaves them as they are, so the action
- * covers precisely what the owner sees above the row.
- */
 export const idsAbove = (
   rows: readonly ArticleRow[],
   chosenId: number
@@ -59,12 +43,6 @@ export interface Counts {
   readonly byFeed: readonly FeedCount[]
 }
 
-/**
- * The loaded unread counts, moved by every row whose read state changed
- * since: down for each marked read, up for each (loaded read) marked
- * unread. Counts and rows agree without reloading the list (which would
- * move rows).
- */
 export const adjustedCounts = (
   counts: readonly FeedCount[],
   rows: readonly ArticleRow[],
@@ -92,20 +70,14 @@ export const adjustedCounts = (
   }
 }
 
-/**
- * A feed picker label: "Title (n)" with its unread count, or just the title
- * when nothing is unread (a "(0)" on every caught-up feed is noise).
- */
 export const withCount = (label: string, count: number): string => {
   if (count === 0) return label
 
   return `${label} (${count})`
 }
 
-/** "1 article" / "3 articles". */
 export const articles = (count: number): string =>
   count === 1 ? '1 article' : `${count} articles`
 
-/** Feeds as the picker lists them: by name, numbers by value. */
 export const feedsByName = (feeds: readonly FeedCount[]): FeedCount[] =>
   feeds.toSorted((a, b) => compareNames(a.title, b.title))

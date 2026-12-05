@@ -32,14 +32,12 @@ const FILTERS = [
   { value: 'attention', label: 'Needs attention' },
 ] as const
 
-/** Settings' first section: the subscriptions, adding one, and their health. */
 export const Route = createFileRoute('/settings/')({
   validateSearch: parseSubscriptionsSearch,
   loader: () => getSubscriptions(),
   component: Subscriptions,
 })
 
-/** Scroll a feed's row into view and flash it, for "already subscribed". */
 function useHighlight() {
   const [highlighted, setHighlighted] = useState<number | null>(null)
 

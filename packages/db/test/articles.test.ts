@@ -23,7 +23,6 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const T0 = Date.UTC(2026, 10, 20)
 
-/** A snapshot later than anything stored, for tests not about the snapshot. */
 const ALL = Number.MAX_SAFE_INTEGER
 
 let db: Db
@@ -59,7 +58,6 @@ const item = (key: string, publishedAt: number): StoredItem => ({
   contentHash: `hash-${key}`,
 })
 
-/** A sync storing these items (by key, published at the given times) now. */
 const sync = (
   feedId: number,
   items: ReadonlyArray<readonly [string, number]>,
@@ -173,12 +171,10 @@ describe('lists', () => {
       now: T0 + 5,
     })
 
-    // Unread (the default): the read one is gone.
     expect(keysOf(await listArticles(db, { feedId: a, seenBy: ALL }))).toEqual([
       'new',
     ])
 
-    // All: both, newest first, read ones saying when; only this feed.
     const all = await listArticles(db, { feedId: a, seenBy: ALL, show: 'all' })
 
     expect(all.map((row) => [row.title, row.readAt])).toEqual([
@@ -186,7 +182,6 @@ describe('lists', () => {
       ['old', T0 + 5],
     ])
 
-    // The global list is always unread only.
     expect(
       keysOf(await listArticles(db, { feedId: null, seenBy: ALL, show: 'all' }))
     ).toEqual(['new'])
@@ -221,8 +216,6 @@ describe('lists', () => {
 
     await sync(a, [['seen', T0]], T0)
 
-    // The list's snapshot is taken; then a sync lands before its queries
-    // run, storing an article that sorts first.
     const snapshotAt = T0 + MINUTE
 
     await sync(
@@ -234,7 +227,6 @@ describe('lists', () => {
       snapshotAt + 1
     )
 
-    // Only what "mark all above" would act on is listed and counted.
     expect(
       keysOf(await listArticles(db, { feedId: null, seenBy: snapshotAt }))
     ).toEqual(['seen'])
@@ -245,7 +237,6 @@ describe('lists', () => {
       { feedId: a, title: 'Feed 1', unread: 1 },
     ])
 
-    // The next snapshot has it.
     expect(
       keysOf(await listArticles(db, { feedId: null, seenBy: snapshotAt + 1 }))
     ).toEqual(['late', 'seen'])
@@ -362,13 +353,9 @@ describe('mark all above as read', () => {
       T0
     )
 
-    // The owner loads the list: this is what is on screen.
     const loadedAt = T0 + MINUTE
     const onScreen = await listArticles(db, { feedId: null, seenBy: ALL })
 
-    // A sync lands before they act. One new article is published *earlier*
-    // than everything on screen, so it would sort above the chosen row if
-    // the list were reloaded.
     await sync(
       a,
       [
@@ -379,7 +366,6 @@ describe('mark all above as read', () => {
       loadedAt + MINUTE
     )
 
-    // "Mark all above" on seen-2: exactly the rows above it on screen.
     const above = onScreen.slice(0, 1).map((row) => row.id)
 
     await markRead(db, {
@@ -449,7 +435,6 @@ describe('mark all above as read', () => {
 
     expect(changed).toEqual(await idsOf(['1', '3']))
 
-    // Undoing the later action leaves the earlier one alone.
     await undoMarkRead(db, 'above')
 
     expect(await readState()).toEqual({ '1': false, '2': true, '3': false })
@@ -504,7 +489,6 @@ describe('undo and mark unread', () => {
     expect(await undoMarkRead(db, 'action-1')).toEqual(changed)
     expect(await readState()).toEqual({ '1': false, '2': false, '3': false })
 
-    // A second undo has nothing left to do.
     expect(await undoMarkRead(db, 'action-1')).toEqual([])
   })
 

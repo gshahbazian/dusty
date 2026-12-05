@@ -3,7 +3,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AccountSection } from '#/components/settings/account-section'
 import { getSession } from '#/server/functions'
 
-/** Settings' Account section: who is signed in, and logging out. */
 export const Route = createFileRoute('/settings/account')({
   loader: () => getSession(),
   component: Account,

@@ -7,7 +7,6 @@ import { DAY_PATTERN, FALLBACK_BACKDROP, type Backdrop } from '#/lib/backdrop'
 import { dbFor } from '#/server/db'
 import { ownerOnly } from '#/server/middleware'
 
-/** One calm landscape, picked by Unsplash. */
 const UNSPLASH_RANDOM = `https://api.unsplash.com/photos/random?${new URLSearchParams(
   {
     query: 'calm landscape',
@@ -24,7 +23,6 @@ const Photo = Schema.Struct({
 
 const decodePhoto = Schema.decodeUnknownSync(Photo)
 
-/** Only Unsplash's own https image addresses become image sources. */
 const onUnsplash = (raw: string, host: string): string | null => {
   try {
     const url = new URL(raw)
@@ -35,7 +33,6 @@ const onUnsplash = (raw: string, host: string): string | null => {
   }
 }
 
-/** Ask Unsplash for a photo: the one API call a day. */
 const fetchPhoto = async (accessKey: string): Promise<Backdrop> => {
   const response = await fetch(UNSPLASH_RANDOM, {
     headers: {
@@ -58,16 +55,6 @@ const fetchPhoto = async (accessKey: string): Promise<Backdrop> => {
   }
 }
 
-/**
- * The photo of the day for the empty article pane: kept in D1, so Unsplash
- * is asked once a day (on the first empty pane of the owner's day, `day`
- * being their local date). The image itself is hotlinked from Unsplash, as
- * its API terms require, and the browser caches it.
- *
- * The fixed fallback when there is no access key, under `alchemy dev` (so
- * local work never spends the API's quota), or when Unsplash fails; a
- * failure isn't kept, so the next pane tries again.
- */
 export const getBackdrop = createServerFn({ method: 'GET' })
   .middleware([ownerOnly])
   .validator(

@@ -17,29 +17,20 @@ import { JsonLoggerLive } from '#/logger'
 import { Metrics, analyticsEngineMetrics } from '#/metrics'
 import { runSync } from '#/run'
 
-/**
- * Cloudflare's `tracing.startActiveSpan` is GA from this date; earlier dates
- * would silently drop our spans, and Alchemy refuses to deploy them.
- */
 export const COMPATIBILITY_DATE = '2026-11-01'
 
-/** A full scheduled run parses every feed; give it Workers' maximum CPU. */
 const CPU_LIMIT_MS = 300_000
 
 export default Sync.make(
   Effect.gen(function* () {
-    // Deploying (or `alchemy dev`) has the Alchemy context; the Worker
-    // re-reads this config at runtime without it, where env isn't used.
     const context = yield* Effect.serviceOption(AlchemyContext)
     const dev = Option.isSome(context) && context.value.dev
     const env = yield* syncSettingsEnv
 
     return {
       main: import.meta.url,
-      // LOCAL_DEV turns on the retry for local D1's lock (see busy-retry.ts).
       env: { ...env, LOCAL_DEV: dev ? 'true' : 'false' },
       compatibility: { date: COMPATIBILITY_DATE },
-      // Internal only: reached through the web app's service binding and cron.
       workersDev: false,
       limits: { cpuMs: CPU_LIMIT_MS },
       observability: {
@@ -65,11 +56,6 @@ export default Sync.make(
       })
     )
 
-    /**
-     * Give a handler what every handler needs: the database, metrics and the
-     * web. Handlers run in their own fibers, so the JSON logger is provided
-     * to each one; providing it to the Worker setup is not enough.
-     */
     const handle = <A, E>(
       work: (db: Db) => Effect.Effect<A, E, Metrics | HttpFetch>
     ) =>

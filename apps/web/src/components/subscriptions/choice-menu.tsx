@@ -9,11 +9,6 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 
-/**
- * An icon button that opens a menu of choices with one picked: the
- * subscriptions list's filter and sort. Only the icon shows; its name says
- * what is picked ("Sort: Name"), and it stands out while `changed`.
- */
 export function ChoiceMenu<T extends string>({
   label,
   icon: Icon,
@@ -26,7 +21,6 @@ export function ChoiceMenu<T extends string>({
   icon: LucideIcon
   value: T
   choices: ReadonlyArray<{ readonly value: T; readonly label: string }>
-  /** Not the default, so the button looks pressed. */
   changed: boolean
   onChange: (value: T) => void
 }) {
@@ -61,7 +55,6 @@ export function ChoiceMenu<T extends string>({
             <DropdownMenuRadioItem
               key={choice.value}
               value={choice.value}
-              // One pick and done: Base UI keeps radio menus open otherwise.
               closeOnClick
               className="pointer-coarse:min-h-11"
             >

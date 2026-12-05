@@ -1,11 +1,5 @@
 import { defineConfig } from 'oxlint'
 
-/**
- * How imports are written: `#/…` within a package (its package.json
- * `imports`), another package by its name (`@dusty/db`), `~/…` from the
- * repo root only for what isn't a package (`~/infra/dev`). Never relative,
- * never with a `.ts` / `.tsx` extension (every tool resolves without one).
- */
 const IMPORT_PATTERNS = [
   {
     regex: '^\\.{1,2}/',
@@ -18,7 +12,6 @@ const IMPORT_PATTERNS = [
   },
 ]
 
-/** Inside a package, another package is imported by name, not by path. */
 const PACKAGE_PATTERNS = [
   ...IMPORT_PATTERNS,
   {
@@ -59,15 +52,12 @@ export default defineConfig({
     'packages/db/migrations/**',
   ],
   rules: {
-    // Gabe style: braces on any `if` that spans lines, return early instead
-    // of `else`, and no nested ternaries.
     'eslint/curly': ['error', 'multi-line'],
     'eslint/no-else-return': ['error', { allowElseIf: false }],
     'eslint/no-nested-ternary': 'error',
 
     'eslint/no-restricted-imports': ['error', { patterns: IMPORT_PATTERNS }],
 
-    // Every file name is kebab-case (`article-list-item.tsx`).
     'unicorn/filename-case': ['error', { case: 'kebabCase' }],
 
     '@tanstack/router/create-route-property-order': 'error',
@@ -91,7 +81,7 @@ export default defineConfig({
     'anti-slop/no-unsafe-dictionary-type': 'error',
     'anti-slop/no-widen-then-assert': 'error',
     'anti-slop/require-readable-spacing': 'error',
-    'anti-slop/require-safety-comment-for-type-assertion': 'error',
+    'anti-slop/no-prose-comments': 'error',
 
     'anti-slop-effect/no-manual-effect-error-tag': 'error',
     'anti-slop-effect/no-manual-tag-comparison': 'error',
@@ -110,13 +100,9 @@ export default defineConfig({
       },
     },
     {
-      // shadcn's generated components (added with `shadcn add`), kept as
-      // shadcn writes them: a generic <Label> is tied to its control where
-      // it is used, and their style casts carry no SAFETY comments.
       files: ['apps/web/src/components/ui/**'],
       rules: {
         'jsx-a11y/label-has-associated-control': 'off',
-        'anti-slop/require-safety-comment-for-type-assertion': 'off',
       },
     },
   ],

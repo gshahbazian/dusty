@@ -16,7 +16,11 @@ what and why; this says how, where the spec leaves it open.
 - `articles`: one row per feed item, metadata only (title, link, author,
   dates, excerpt, read state). Lists and counts read only this table.
   - Identity is `(feed_id, item_key)`, unique. `item_key` is the item's
-    guid or id, else its link, else a hash of its title and date.
+    guid or id, else its link, else a hash of its title and date. The
+    hash uses content only when both title and date are missing. This
+    keeps the key stable across edits whenever the feed gives us another
+    way to identify the item. If a key repeats in one response, the first
+    item wins.
   - `first_seen_at` never changes after insert. M3's snapshot filter
     (`first_seen_at <= snapshotAt`) depends on it.
   - `read_at` and `read_action_id` are never written by sync, so a
@@ -77,7 +81,11 @@ short (time limit)" to be logged.
 - Store is one atomic D1 batch: upsert the items (one statement, the items
   passed as JSON through `json_each`, skipping keys in `pruned_items`),
   refresh `pruned_items.last_seen_at` for keys still in the feed, and
-  update the feed's health fields.
+  update the feed's health fields. The HTML statements use the current
+  fetch timestamp to select changed rows. They use a `cross join` so SQLite
+  looks up articles through the `(feed_id, item_key)` index for each item.
+  The final feed update runs after the upserts so it can count the inserted
+  articles.
 - Article HTML is cleaned with a strict allowlist before it is stored
   (`apps/sync/src/clean.ts`). `htmlparser2` parses it the way a browser
   would; we drop dangerous elements with their content (scripts, styles,
@@ -101,7 +109,9 @@ short (time limit)" to be logged.
 ## Pruning
 
 - Read articles are deleted `READ_RETENTION_DAYS` (14) after `read_at`.
-  Their keys go into `pruned_items` in the same batch.
+  Their keys go into `pruned_items` in the same batch. The deletion uses
+  `RETURNING` to count articles because D1's change count also includes the
+  cascaded `article_content` rows.
 - A `pruned_items` row is dropped once its item has been absent from the
   feed for `PRUNED_ITEM_RETENTION_DAYS` (30). "Absent" needs evidence:
   - a 200 response refreshes `last_seen_at` for the keys it contains;
@@ -136,12 +146,17 @@ Shared SQL in `packages/db` so M2's health view and M1's metrics agree.
   fields as the logs. On-demand runs join the web app's trace (confirmed on
   a real deploy in M0).
 - **Metrics**: a Workers Analytics Engine dataset, `dusty_sync` (kept 3
-  months by Cloudflare). One data point per run (trigger, outcome, duration,
-  feed counts, new articles, healthy/stale/failing) and one per feed fetch
-  (feed, outcome, error type, status, duration, items found and new). The
-  column layout is documented on `Metrics` in `apps/sync/src/metrics.ts`.
+  months by Cloudflare). The order of fields is a query contract. Append
+  new columns at the end.
+
+  | Point | Index | Blobs in order | Doubles in order |
+  | --- | --- | --- | --- |
+  | Run | `run` | `run`, trigger, outcome | duration ms, total feeds, successful feeds, failed feeds, skipped feeds, new items, pruned articles, healthy feeds, stale feeds, failing feeds |
+  | Feed fetch | Feed ID | `feed`, trigger, outcome, feed URL | duration ms, HTTP status (0 if absent), items found, new items |
+
 - The sync Worker sets `observability` explicitly, and raises its CPU limit
-  to 5 minutes for a full scheduled run.
+  to 5 minutes for a full scheduled run. Its compatibility date must support
+  `tracing.startActiveSpan`. Earlier dates silently dropped spans.
 
 ## Settings
 
@@ -151,6 +166,10 @@ does not carry `Config` values read in a Worker's setup into the deployed
 Worker, so the sync Worker's props read them where `alchemy deploy` (or
 `dev`) runs and pass them as plain env vars, and the Worker reads them back
 at runtime.
+
+The default cron is `17 * * * *`. Polling off the hour avoids the spike
+from other scheduled readers. During testing, hnrss.org timed out in seven
+of eight runs at the top of the hour.
 
 ## Not in M1
 

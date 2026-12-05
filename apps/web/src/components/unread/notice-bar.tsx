@@ -5,7 +5,6 @@ import { Button } from '#/components/ui/button'
 
 import type { Notice } from '#/components/unread/use-unread-list'
 
-/** Marked, undone or failed: a toast, so it never moves the list. */
 export function NoticeBar({
   aboveBar,
   notice,
@@ -13,7 +12,6 @@ export function NoticeBar({
   onUndo,
   onDismiss,
 }: {
-  /** An article's action bar is at the bottom of a phone's screen. */
   aboveBar: boolean
   notice: Notice | null
   busy: boolean

@@ -27,35 +27,21 @@ export type AddFeedResult =
       readonly feed: FeedRef
       readonly itemsNew: number
     }
-  /** Already subscribed: `feed` is the existing subscription. */
   | { readonly status: 'exists'; readonly feed: FeedRef }
-  /**
-   * Subscribed although its first fetch failed (`keepOnFailure`). It shows
-   * as failing until a sync gets through.
-   */
   | {
       readonly status: 'kept'
       readonly feed: FeedRef
       readonly reason: string
     }
-  /** Not added; `reason` is in plain words for the owner. */
   | { readonly status: 'invalid'; readonly reason: string }
 
 export interface AddFeedOptions {
-  /** Follow a web page's advertised feed (adding by hand; not for OPML). */
   readonly discover: boolean
-  /** A display title to keep when it differs from the feed's own (OPML). */
   readonly title: string | null
-  /** Store the feed's current articles as already read (OPML import). */
   readonly articlesRead: boolean
-  /**
-   * Subscribe even if the feed can't be fetched or read right now (OPML
-   * import: a feed that is down today should not drop out of a migration).
-   */
   readonly keepOnFailure: boolean
 }
 
-/** A result, typed, so the union does not widen to a plain object. */
 const invalid = (reason: string): AddFeedResult => ({
   status: 'invalid',
   reason,
@@ -63,11 +49,6 @@ const invalid = (reason: string): AddFeedResult => ({
 
 const exists = (feed: FeedRef): AddFeedResult => ({ status: 'exists', feed })
 
-/**
- * Subscribe to a feed and store its articles straight away. Runs outside the
- * sync lock and skip window: it only writes the new feed, which no running
- * sync has in its list. Nothing is stored unless the URL leads to a feed.
- */
 export const addFeed = Effect.fn('sync.add_feed')(function* (
   db: Db,
   input: string,
@@ -164,7 +145,6 @@ const subscribe = Effect.fnUntraced(function* (
     return yield* store(db, url, fetched, direct.value, now, options)
   }
 
-  // Not a feed. Adding by hand also accepts a web page that advertises one.
   if (!options.discover) return invalid('not a valid feed')
 
   const advertised = findAdvertisedFeed(fetched.body, url)
@@ -197,7 +177,6 @@ const fetchBody = Effect.fnUntraced(function* (
     }
   )
 
-  // Without a validator to send, the server has no reason to answer 304.
   if (fetched.kind === 'not_modified') {
     return yield* new FeedFetchError({
       errorType: 'http',
@@ -209,7 +188,6 @@ const fetchBody = Effect.fnUntraced(function* (
   return fetched
 })
 
-/** Subscribe anyway, with the failure recorded so health shows it. */
 const keepFailing = Effect.fnUntraced(function* (
   db: Db,
   input: string,
@@ -259,7 +237,6 @@ type Fetched = Effect.Success<ReturnType<typeof fetchBody>>
 
 type Parsed = Effect.Success<ReturnType<typeof parse>>
 
-/** Insert the feed, then its articles. On a failure, take the feed back out. */
 const store = Effect.fnUntraced(function* (
   db: Db,
   url: string,
@@ -277,7 +254,6 @@ const store = Effect.fnUntraced(function* (
     insertFeed(db, { url, customTitle, now })
   )
 
-  // Someone else subscribed to it in the meantime.
   if (feedId === null) {
     const existing = yield* query('find_feed_by_url', () =>
       findFeedByUrl(db, url)
@@ -314,7 +290,6 @@ const store = Effect.fnUntraced(function* (
   return added
 })
 
-/** One OPML entry: a feed URL, and the title the old reader gave it. */
 export interface ImportEntry {
   readonly url: string
   readonly title: string | null
@@ -326,7 +301,6 @@ export type ImportResult = {
 } & (
   | { readonly status: 'added'; readonly feed: FeedRef }
   | { readonly status: 'skipped'; readonly feed: FeedRef | null }
-  /** `feed` is set when it was subscribed anyway (it shows as failing). */
   | {
       readonly status: 'failed'
       readonly reason: string
@@ -334,12 +308,6 @@ export type ImportResult = {
     }
 )
 
-/**
- * Import a batch of OPML entries. Each is added like `addFeed` (no web page
- * discovery), with its articles stored as read and its OPML title kept.
- * Entries already subscribed, or listed twice, are skipped. One that fails is
- * reported as failed but subscribed anyway, so it shows as failing.
- */
 export const importFeeds = Effect.fn('sync.import_feeds')(function* (
   db: Db,
   entries: readonly ImportEntry[],

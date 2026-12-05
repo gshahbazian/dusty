@@ -60,6 +60,10 @@ point is that every feature works by touch, one-handed.
   "use-credentials"`). Without them, Cloudflare Access would answer the
   manifest request with a login redirect and the phone would ignore it.
 - Apple's meta tags make it open full screen with a matching status bar.
+  The two media-specific `theme-color` tags are rendered directly in the
+  root document because TanStack's `HeadContent` deduplicates by name.
+  Keep their values aligned with the light and dark backgrounds in
+  `styles.css`.
 
 ## Screen readers
 

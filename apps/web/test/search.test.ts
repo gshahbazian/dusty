@@ -16,15 +16,12 @@ describe('parseSubscriptionsSearch', () => {
     expect(
       parseSubscriptionsSearch({ sort: 'latest', attention: 'maybe' })
     ).toEqual({ sort: 'latest', attention: undefined })
-    // A sort that no longer exists falls back too.
     expect(parseSubscriptionsSearch({ sort: 'unread' })).toEqual({
       sort: undefined,
       attention: undefined,
     })
   })
 
-  // The router spreads this over the raw query, so a key that is left out
-  // would let the raw junk through.
   test('always returns both keys, so junk in the URL is overridden', () => {
     const search = parseSubscriptionsSearch({ sort: 'bogus', attention: 'yes' })
 

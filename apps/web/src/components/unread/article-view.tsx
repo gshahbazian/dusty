@@ -7,18 +7,10 @@ import { exactTime } from '#/lib/time'
 import { articleQuery } from '#/lib/queries'
 import { prepareArticleHtml } from '#/components/unread/article-html'
 
-/**
- * One article, for reading. Its HTML was cleaned with a strict allowlist
- * when it was stored, and the page's Content Security Policy would stop any
- * script that slipped through anyway. Shown from the cache when it's there
- * (going back to it, or fetched ahead for `j` / `k`).
- */
 export function ArticleView({ articleId }: { articleId: number }) {
   const query = useQuery(articleQuery(articleId))
 
   return (
-    // Room at the bottom on a phone, where the mobile article bar sits. On
-    // a wide screen there's room above and below, more on a taller screen.
     <article
       aria-label="Article"
       className="p-4 pb-28 lg:py-[clamp(1rem,7dvh,6rem)]"
@@ -44,8 +36,6 @@ function ArticleBody({ article }: { article: Article }) {
   return (
     <>
       <header className="mb-7">
-        {/* The feed's name links to its website's home page (sync keeps
-            only http(s) addresses). */}
         <p className="text-muted-foreground text-sm">
           {article.siteUrl === null && article.feedTitle}
           {article.siteUrl !== null && (
@@ -59,7 +49,6 @@ function ArticleBody({ article }: { article: Article }) {
             </a>
           )}
         </p>
-        {/* The title links to the original page, when there is one. */}
         <h2 className="text-2xl leading-tight font-semibold break-words">
           {article.url === null && (article.title ?? 'Untitled')}
           {article.url !== null && (
@@ -91,19 +80,12 @@ function ArticleBody({ article }: { article: Article }) {
   )
 }
 
-/**
- * The article's HTML, prepared once per article. The page re-renders on
- * every scroll of the list, and parsing a long article each time made
- * scrolling stutter.
- */
 function ArticleHtml({ html }: { html: string }) {
   const prepared = useMemo(() => prepareArticleHtml(html), [html])
 
   return (
     <div
       className="typeset typeset-article"
-      // The HTML was cleaned with a strict allowlist when it was stored
-      // (apps/sync/src/clean.ts), and the CSP blocks scripts regardless.
       // oxlint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: prepared }}
     />

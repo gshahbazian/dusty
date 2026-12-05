@@ -78,6 +78,10 @@ with the other specs) is expected. If adding a big feed takes seconds
 under a second), suspect a query plan: `db.sh "explain query plan ..."`
 shows whether a statement scans a table once per row of another.
 
+Local D1 rolls the transaction back when it cannot obtain its commit
+token, which makes the retry safe. The wrapper uses a time budget so a
+large atomic write can finish even on a slow machine.
+
 If an edit under `packages/` shows `[Sync] Updated` in the log but no
 `[Web] hmr update`, the web Worker is still running the old code; restart
 the stack (`dev-stop.sh`, `dev-start.sh`) before trusting what you see.

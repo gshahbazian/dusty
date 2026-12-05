@@ -1,16 +1,11 @@
 import { escapeUTF8 } from 'entities'
 import { parseFeed as parseAnyFeed } from 'feedsmith'
 
-/** One item, the same whatever format the feed used. Dates are raw strings. */
 export interface ParsedItem {
-  /** guid (RSS), id (Atom, JSON Feed); null when the feed gives none. */
   readonly id: string | null
-  /** Absolute URL of the article, when the feed gives one. */
   readonly link: string | null
-  /** Plain text. */
   readonly title: string | null
   readonly author: string | null
-  /** Untrusted HTML; cleaned before it is stored. */
   readonly html: string | null
   readonly published: string | null
 }
@@ -22,10 +17,8 @@ export interface ParsedFeed {
   readonly items: readonly ParsedItem[]
 }
 
-/** Not RSS, Atom, RDF or JSON Feed, or too broken to read. */
 export class InvalidFeed extends Error {}
 
-/** Parse any supported feed format into one shape. */
 export const parseFeed = (body: string, feedUrl: string): ParsedFeed => {
   const parsed = parseOrThrow(body)
   const resolve = (link: string | undefined) => absoluteUrl(link, feedUrl)
@@ -113,7 +106,6 @@ const parseOrThrow = (body: string) => {
   }
 }
 
-/** A trimmed string, or null for missing or blank values. */
 const present = (value: string | undefined): string | null => {
   const trimmed = value?.trim()
 
@@ -130,7 +122,6 @@ const absoluteUrl = (link: string | undefined, base: string): string | null => {
   try {
     const url = new URL(value, base)
 
-    // Feed links end up as hrefs; only web links are kept.
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
 
     return url.href
@@ -139,7 +130,6 @@ const absoluteUrl = (link: string | undefined, base: string): string | null => {
   }
 }
 
-/** Atom's page link: rel="alternate", or a link with no rel. */
 const alternateLink = (
   links: ReadonlyArray<{ readonly href?: string; readonly rel?: string }> = []
 ): string | undefined => {
@@ -150,7 +140,6 @@ const alternateLink = (
   return alternate?.href
 }
 
-/** Atom text constructs: `text` content is not markup, so escape it. */
 const atomHtml = (
   content: { readonly value?: string; readonly type?: string } | undefined
 ): string | null => {

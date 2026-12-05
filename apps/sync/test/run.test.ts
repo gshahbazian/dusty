@@ -36,7 +36,6 @@ const addFeed = async (url: string, createdAt = Date.now()) => {
   return feed.id
 }
 
-/** Run a sync against a fake web, returning the result and what it recorded. */
 const sync = async (
   routes: Readonly<Record<string, Handler>>,
   options: {
@@ -58,7 +57,6 @@ const sync = async (
   return { result, requests: web.requests, metrics }
 }
 
-/** A feed's articles, each with its HTML from `article_content` (or null). */
 const articlesOf = (feedId: number) =>
   db
     .select({
@@ -197,7 +195,6 @@ describe('feed formats', () => {
     const sneaky = rows.find((article) => article.itemKey === 'hostile-2')
     const html = row?.contentHtml ?? ''
 
-    // A javascript: article link is not stored, so it can never be an href.
     expect(sneaky?.url).toBeNull()
 
     expect(row?.title).toBe('Click me')
@@ -206,9 +203,7 @@ describe('feed formats', () => {
     expect(html).toContain('<p>Hi</p>')
     expect(html).toContain('<a>bad link</a>')
     expect(html).toContain('<img src="https://tracker.test/pixel.gif">')
-    // A date in 2099 is not believed: the article is dated when first seen.
     expect(row?.publishedAt).toBe(row?.firstSeenAt)
-    // Nor is a javascript: site link.
     expect((await feedRow(feedId)).siteUrl).toBeNull()
   })
 })
@@ -365,13 +360,6 @@ describe('a run', () => {
       'https://rss.example.com/feed.xml': serve('rss.xml'),
     } satisfies Readonly<Record<string, Handler>>
 
-    // The first feed starts almost at once (its 500 ms timeout fits in the
-    // 800 ms budget) and takes 400 ms. By then a second fetch could run past
-    // 900 ms, beyond the budget, so it does not start.
-    //
-    // Each local D1 call takes 10 to 40 ms (Miniflare over HTTP), and a run
-    // makes about six of them around the feed. The budget leaves ~300 ms for
-    // them so this measures the engine, not how fast the machine is.
     const budget = {
       concurrency: 1,
       feedTimeoutMs: 500,
@@ -394,7 +382,6 @@ describe('a run', () => {
 
     const second = await sync(routes, { settings: { concurrency: 1 } })
 
-    // The feed the first run never reached goes first.
     expect(second.requests.map((request) => request.url)).toEqual([
       'https://rss.example.com/feed.xml',
       'https://slow.example.com/feed',
@@ -412,7 +399,6 @@ describe('a run', () => {
     await sync(
       {
         'https://rss.example.com/feed.xml': async () => {
-          // Look at the lock while the run holds it.
           const [state] = await db.select().from(schema.syncState)
 
           lease = (state?.leaseUntil ?? 0) - (state?.lastStartedAt ?? 0)
@@ -426,8 +412,6 @@ describe('a run', () => {
       }
     )
 
-    // If Cloudflare kills this run at its 30 s limit, the lock frees up by
-    // 35 s, instead of blocking every sync for 15 minutes.
     expect(lease).toBe(35_000)
   })
 
@@ -477,7 +461,6 @@ describe('a run', () => {
 
     await addFeed('https://rss.example.com/feed.xml')
     await addFeed('https://empty.example.com/feed')
-    // Added days ago and failing ever since.
     await addFeed('https://gone.example.com/feed', threeDaysAgo)
 
     const { metrics } = await sync(
@@ -492,19 +475,14 @@ describe('a run', () => {
       },
       {
         settings: {
-          // The fixtures are from November 2026: anything since January
-          // counts as recent, whenever this test runs.
           staleAfterMs: Date.now() - Date.UTC(2026, 0, 1),
         },
       }
     )
 
     expect(metrics.runs[0]?.health).toEqual({
-      // rss.example.com: recent articles.
       healthy: 1,
-      // empty.example.com: works, but has never published anything.
       stale: 1,
-      // gone.example.com: no success in the 2 days since it was added.
       failing: 1,
     })
   })

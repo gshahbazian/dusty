@@ -16,11 +16,6 @@ import { PUBLIC_PATHS } from '~/apps/web/src/server/public-paths'
 import { Database } from '~/infra/database'
 import { DEV_WEB_PORT } from '~/infra/dev'
 
-/**
- * Deployed stages get one Access application allowing only the owner. Workers
- * with static assets get no `ctx.access`, so its audience tag goes to the
- * Worker as config for checking the Access token. `alchemy dev` has no Access.
- */
 const deployedAccess = Effect.fn(function* (dev: boolean, ownerEmail: string) {
   if (dev) return undefined
 
@@ -31,18 +26,12 @@ const deployedAccess = Effect.fn(function* (dev: boolean, ownerEmail: string) {
   const application = yield* Cloudflare.Access.Application('Access', {
     type: 'self_hosted',
     policies: [{ decision: 'allow', include: [{ email: ownerEmail }] }],
-    // A trusted device stays logged in for a month.
     sessionDuration: '720h',
   })
 
   return { teamDomain, application }
 })
 
-/**
- * The few addresses that skip login (`PUBLIC_PATHS`: the home screen icon,
- * for Safari's Favorites): a second Access application covering just those
- * paths on the web Worker's hostname, letting everyone through.
- */
 const publicPaths = (url: Output.Output<string>) =>
   Cloudflare.Access.Application('PublicPaths', {
     type: 'self_hosted',
@@ -66,17 +55,6 @@ const healthSetting = (
     Effect.orDie
   )
 
-/**
- * The web app: a TanStack Start SPA plus its server functions, in one Worker.
- *
- * - Every request, static assets included, runs the Worker first so the
- *   auth check in `apps/web/src/worker.ts` sees it.
- * - Deployed, Cloudflare Access sits in front and allows only the owner.
- *   Under `alchemy dev` there is no Access; a localhost-only stand-in login
- *   is used instead (AUTH_MODE=dev).
- * - Preview URLs are off, so the only public address is the workers.dev one
- *   that Access covers.
- */
 export class Web extends Cloudflare.Website.Vite<Web>()(
   'Web',
   Effect.gen(function* () {
@@ -85,15 +63,11 @@ export class Web extends Cloudflare.Website.Vite<Web>()(
 
     const access = yield* deployedAccess(dev, ownerEmail)
 
-    // Optional: the empty article pane's photo of the day (Unsplash). A
-    // secret on the Worker; without it the pane shows one fixed photo.
     const unsplashKey = yield* Config.Redacted('UNSPLASH_ACCESS_KEY').pipe(
       Config.withDefault(Redacted.make('')),
       Effect.orDie
     )
 
-    // The subscriptions view shows health; it must use the same thresholds
-    // as the sync service's metrics.
     const healthEnv = {
       FEED_FAILING_AFTER_HOURS: yield* healthSetting(
         'FEED_FAILING_AFTER_HOURS'
@@ -113,14 +87,11 @@ export class Web extends Cloudflare.Website.Vite<Web>()(
         logs: { enabled: true, invocationLogs: true },
       },
       access: access?.application,
-      // Fixed local address so scripts, tests and agents can rely on it.
       dev: { port: DEV_WEB_PORT, strictPort: true },
       env: {
         DB: Database,
         SYNC: Sync,
         AUTH_MODE: dev ? 'dev' : 'access',
-        // Under `alchemy dev` both Workers share one SQLite file from two
-        // processes; this turns on the retry for its lock (see busy-retry.ts).
         LOCAL_DEV: dev ? 'true' : 'false',
         OWNER_EMAIL: ownerEmail,
         ACCESS_TEAM_DOMAIN: access?.teamDomain ?? '',
@@ -134,10 +105,6 @@ export class Web extends Cloudflare.Website.Vite<Web>()(
 
 export type WebEnv = Cloudflare.InferEnv<typeof Web>
 
-/**
- * Deployed stages keep their state in Cloudflare, so any machine can deploy.
- * `alchemy dev` keeps it in `.alchemy/` and needs no Cloudflare account.
- */
 const state = Layer.unwrap(
   Effect.gen(function* () {
     const { dev } = yield* AlchemyContext

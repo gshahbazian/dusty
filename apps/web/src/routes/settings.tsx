@@ -2,10 +2,6 @@ import { createFileRoute, Outlet } from '@tanstack/react-router'
 
 import { SettingsNav } from '#/components/settings/settings-nav'
 
-/**
- * Settings: a side nav (a row on a phone) and the section it picks. Each
- * section is its own route, loading only what it shows.
- */
 export const Route = createFileRoute('/settings')({
   component: SettingsLayout,
 })

@@ -31,10 +31,6 @@ export const testSettings = (
 
 export type Handler = (request: Request) => Response | Promise<Response>
 
-/**
- * A stand-in for the internet: each URL gets a handler, and any other URL
- * fails like an unreachable host. Every request is recorded.
- */
 export const fakeWeb = (routes: Readonly<Record<string, Handler>>) => {
   const requests: Request[] = []
 
@@ -56,7 +52,6 @@ export const fakeWeb = (routes: Readonly<Record<string, Handler>>) => {
   return { layer, requests }
 }
 
-/** Serve a fixture file, with optional extra headers. */
 export const serve =
   (name: string, headers: Readonly<Record<string, string>> = {}): Handler =>
   async () =>
@@ -64,7 +59,6 @@ export const serve =
       headers: { 'content-type': 'application/xml', ...headers },
     })
 
-/** A host that never answers, until the request is aborted. */
 export const hang: Handler = (request) =>
   new Promise((_, reject) => {
     request.signal.addEventListener('abort', () =>

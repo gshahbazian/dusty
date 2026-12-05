@@ -31,7 +31,6 @@ type Step =
       readonly failed: readonly ImportedFeed[]
     }
 
-/** A feed in the finished import's lists, and why, unless it was added. */
 interface ImportedFeed {
   readonly url: string
   readonly name: string
@@ -43,14 +42,12 @@ const imported = (
   reason: string | null = null
 ): ImportedFeed => ({ url: entry.url, name: entry.title ?? entry.url, reason })
 
-/** The server skips a feed already subscribed, or one listed twice. */
 const skipReason = (result: ImportResult & { status: 'skipped' }) =>
   result.feed === null ? SKIP_REASONS.duplicate : SKIP_REASONS.subscribed
 
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`
 
-/** Entries the preview will send, and the ones it already skips (why). */
 function splitPreview(entries: readonly OpmlEntry[]) {
   const toImport: ImportEntry[] = []
   const skipped: ImportedFeed[] = []
@@ -71,18 +68,12 @@ const chunk = <T,>(items: readonly T[], size: number): T[][] =>
     items.slice(i * size, (i + 1) * size)
   )
 
-/**
- * Import subscriptions from another reader's OPML export. Feeds already
- * subscribed are skipped, and imported feeds' current articles arrive read,
- * so the unread list is not flooded.
- */
 export function OpmlImport({ onImported }: { onImported: () => void }) {
   const preview = useMutation({
     mutationFn: async (file: File) =>
       previewOpml({ data: { opml: await file.text() } }),
   })
 
-  // "Importing… 3 of 12": progress inside one import, only ever shown.
   const [done, setDone] = useState(0)
 
   const runImport = useMutation({
@@ -98,7 +89,6 @@ export function OpmlImport({ onImported }: { onImported: () => void }) {
             ...(await importSubscriptions({ data: { entries: batch } }))
           )
         } catch {
-          // What was imported so far stays; choosing the file again skips it.
           throw new Error(
             `it stopped after ${results.length} of ${toImport.length} feeds; choose the file again to import the rest`
           )
@@ -130,7 +120,6 @@ export function OpmlImport({ onImported }: { onImported: () => void }) {
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
 
-    // Reset, so choosing the same file again fires a change.
     event.target.value = ''
 
     if (file === undefined) return
@@ -139,7 +128,6 @@ export function OpmlImport({ onImported }: { onImported: () => void }) {
     preview.mutate(file)
   }
 
-  /** Where the import is, from the two steps' states. */
   const stepNow = (): Step => {
     if (runImport.isPending) {
       return { kind: 'importing', entries: runImport.variables, done }
@@ -172,7 +160,6 @@ export function OpmlImport({ onImported }: { onImported: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* A label styled as a button, so the hidden file input opens on click. */}
       <label
         className={cn(
           buttonVariants({ variant: 'outline' }),
@@ -223,8 +210,6 @@ function ImportStatus({
     )
   }
 
-  // Importing looks just like the preview: only the button and its
-  // progress change, so a quick import doesn't flash the page.
   const { toImport, skipped } = splitPreview(step.entries)
   const importing = step.kind === 'importing'
 
@@ -258,7 +243,6 @@ function ImportStatus({
   )
 }
 
-/** One group of an import's feeds; nothing when it is empty. */
 function ResultList({
   title,
   feeds,

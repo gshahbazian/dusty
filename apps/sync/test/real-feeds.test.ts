@@ -5,11 +5,6 @@ import { describe, expect, test } from 'vitest'
 import { toStoredItems } from '#/items'
 import { parseFeed } from '#/parse'
 
-/**
- * Saved copies of a few real personal blogs (fixtures/real, refreshed with
- * `.agents/skills/local-dev/scripts/save-real-feeds.sh`), run through what a
- * sync does with a feed: parse it, then clean and key every article.
- */
 const DIR = join(import.meta.dirname, 'fixtures/real')
 
 const sources = readFileSync(join(DIR, 'sources.tsv'), 'utf8')
@@ -17,10 +12,8 @@ const sources = readFileSync(join(DIR, 'sources.tsv'), 'utf8')
   .split('\n')
   .map((line) => line.split('\t'))
 
-/** A fixed "now", after every saved article was published. */
 const NOW = Date.UTC(2027, 0, 1)
 
-/** Anything that could run, load a frame or style the page. */
 const UNSAFE = [
   /<script/i,
   /<iframe/i,
@@ -31,10 +24,6 @@ const UNSAFE = [
   /javascript:/i,
 ]
 
-/**
- * The targets of real links and images (in tags: an `href="…"` shown as
- * text, in a code sample, is escaped and isn't one).
- */
 const targets = (html: string) =>
   [...html.matchAll(/<(?:a|img)\s[^>]*?(?:href|src)="([^"]*)"/g)].map(
     (match) => match[1]
@@ -53,7 +42,6 @@ describe.each(sources)('%s', (file = '', url = '') => {
   test('every article stores with a key, a date, and clean HTML', async () => {
     const items = await toStoredItems(feed.items, NOW)
 
-    // Each saved article is kept (none collide on their key).
     expect(items).toHaveLength(feed.items.length)
 
     for (const item of items) {

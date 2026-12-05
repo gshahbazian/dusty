@@ -13,7 +13,6 @@ const UNITS: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [
 
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
-/** e.g. "3 days ago", "in 2 hours", "just now". */
 export const relativeTime = (at: number, now: number): string => {
   const elapsed = at - now
 
@@ -31,10 +30,8 @@ const exact = new Intl.DateTimeFormat('en', {
   timeStyle: 'short',
 })
 
-/** e.g. "Nov 13, 2026, 9:28 AM", in the viewer's time zone. */
 export const exactTime = (at: number): string => exact.format(at)
 
-/** e.g. "3 days", for how long something has been going on. */
 export const duration = (ms: number): string => {
   for (const [unit, size] of UNITS) {
     if (ms >= size) {

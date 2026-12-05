@@ -82,9 +82,31 @@ on screen changes.
   original is always shown.
 - Opening an article marks it read without disabling the row actions, so
   reading quickly doesn't grey out the list.
+- The article query keeps its result fresh indefinitely. Opening a row
+  prefetches its neighbours for keyboard or touch navigation. Confirmed
+  read-state writes update both the snapshot's overrides and the cached
+  article so an article opened by direct link shows the right read state.
+- The article pane uses shadcn Typeset (the stylesheet was copied on
+  2026-11-14). Tune its size, leading and flow with the `--typeset-*`
+  variables on `.typeset-article` in `styles.css`. Article preparation
+  wraps tables in `.typeset-scroll`, where the table uses its natural width
+  and the wrapper handles overflow and spacing.
+
+### Empty pane photo
+
+The empty pane chooses a day in the browser's time zone when it mounts.
+The same day's photo is cached in the browser and in D1. Concurrent
+requests can fetch different candidates, and all return the first photo
+stored for that day. Saving a photo drops earlier dates only, so a request
+from an older tab cannot delete a newer day's photo. The image is hotlinked
+from `images.unsplash.com`, and the pane uses the fixed fallback in local
+development, without an access key or when Unsplash fails.
 
 ## Manual refresh
 
+- The initial sync starts from an effect in the root route. The root
+  route's `onEnter` does not fire on the first load, and putting the call
+  in a loader would also start it on every Refresh.
 - Refresh runs the sync and waits for it, then reloads the list and counts
   (a new snapshot), so what the sync fetched shows at once. The sync keeps
   the skip-if-recent rule (then it returns at once) and its 25 s on-demand
@@ -93,6 +115,10 @@ on screen changes.
 - It shows that it is working, then when the data was last refreshed. If
   the sync can't be reached it says so and leaves the list as it is.
 - Where the cursor lands afterwards is M4, along with the cursor itself.
+- The new-article check uses indexed lookups by `first_seen_at` against
+  the list's snapshot. It runs every 30 seconds while the page is visible
+  and on window focus, stopping when it finds new items. It only shows
+  an invitation to reload. The rows stay in place until the owner acts.
 
 ## Content Security Policy
 

@@ -12,7 +12,6 @@ const ON_DEMAND_TRIGGERS: ReadonlySet<string> = new Set<OnDemandTrigger>([
 const isOnDemandTrigger = (value: string): value is OnDemandTrigger =>
   ON_DEMAND_TRIGGERS.has(value)
 
-/** Input arrives from the browser, so check it is a trigger the web app may start. */
 const parseTrigger = (input: string): OnDemandTrigger => {
   if (!isOnDemandTrigger(input)) {
     throw new Error(`Unknown sync trigger: ${input}`)
@@ -28,11 +27,6 @@ export const getSession = createServerFn({ method: 'GET' })
     logoutUrl: context.logoutUrl,
   }))
 
-/**
- * Ask the sync service to run, without waiting for it. The page never waits
- * on a sync; it shows what is stored. `waitUntil` keeps the call alive after
- * this response is sent, so the run is not cut off when the request ends.
- */
 export const requestSync = createServerFn({ method: 'POST' })
   .middleware([ownerOnly])
   .validator(parseTrigger)
@@ -54,11 +48,6 @@ export const requestSync = createServerFn({ method: 'POST' })
     return { requested: true as const }
   })
 
-/**
- * Refresh: run the sync and wait for it (within its on-demand budget, and
- * at once when it is skipped as recent), so the list reloaded afterwards
- * has what it just fetched.
- */
 export const syncForRefresh = createServerFn({ method: 'POST' })
   .middleware([ownerOnly])
   .handler(({ context }) =>

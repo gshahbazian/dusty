@@ -3,20 +3,8 @@ import type { ArticleRow } from '@dusty/db'
 import type { Commands } from '#/components/keyboard/keymap'
 import { moveCursor } from '#/components/unread/cursor'
 
-/**
- * The unread page's keyboard commands, and Previous / Next for an open
- * article, as plain functions of the page's state: unit tested in
- * `test/unread-commands.test.ts`.
- */
-
-/** How far the arrow keys scroll an open article, per press. */
 const ARTICLE_STEP_PX = 64
 
-/**
- * Previous and Next for an open article, as `k` / `j` do: the rows either
- * side of it, or, if it isn't in the list (opened from a link), the top row
- * as next and nothing as previous.
- */
 export interface Neighbors {
   readonly previous: (() => void) | null
   readonly next: (() => void) | null
@@ -42,7 +30,6 @@ export function articleNeighbors(
   }
 }
 
-/** What the commands use of the list (`useUnreadList`). */
 export interface CommandList {
   readonly busy: boolean
   readonly isRead: (id: number) => boolean
@@ -53,24 +40,20 @@ export interface CommandList {
   readonly markAllAbove: (id: number) => void
 }
 
-/** What each command does on this list, given where the cursor is. */
 export function commandsFor(page: {
   rows: readonly ArticleRow[]
   cursor: number
-  /** The open article, if any: `m` acts on it (it may not be in the list). */
   openId: number | null
   list: CommandList
   moveTo: (index: number) => void
   open: (index: number) => void
   refresh: () => void
-  /** Reload the list from what is stored, without a sync. */
   showNewArticles: () => void
   close: () => void
   goToFeed: (direction: 1 | -1) => void
   scrollArticle: (pixels: number) => void
   articleHeight: () => number
   halfPage: (direction: 1 | -1) => void
-  /** Open a page in a new tab (the original, for `o`). */
   openUrl: (url: string) => void
 }): Commands {
   const { rows, cursor, list } = page
@@ -88,7 +71,6 @@ export function commandsFor(page: {
 
   if (row === undefined) return always
 
-  /** Arrow keys: scroll an open article, else move the cursor. */
   const scroll = (delta: number) => {
     if (articleOpen) {
       page.scrollArticle(ARTICLE_STEP_PX * delta)
@@ -99,11 +81,6 @@ export function commandsFor(page: {
     page.moveTo(moveCursor(cursor, delta, rows.length))
   }
 
-  /**
-   * `j` / `k`: move the cursor; with an article open, open the next (or
-   * previous) one in its place. If the open article isn't in the list
-   * (opened from a link), `j` starts at the top and `k` has nowhere to go.
-   */
   const step = (delta: number) => {
     if (articleOpen && row.id !== page.openId) {
       if (delta > 0) page.open(0)
@@ -122,18 +99,10 @@ export function commandsFor(page: {
     page.moveTo(index)
   }
 
-  /**
-   * Marking waits for the last write to finish, as the row buttons do, so
-   * `u` can't undo an earlier action while a later one is still saving.
-   */
   const whenIdle = (write: () => void) => () => {
     if (!list.busy) write()
   }
 
-  /**
-   * `Ctrl-d` / `Ctrl-u` (half a page) and Space / Shift-Space (most of a
-   * page) scroll an open article; on the list, both move half a page.
-   */
   const pageBy = (direction: 1 | -1, share: number) => {
     if (articleOpen) {
       page.scrollArticle(page.articleHeight() * share * direction)

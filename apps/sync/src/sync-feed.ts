@@ -29,11 +29,6 @@ export interface FeedResult {
 
 type Stored = Omit<FeedResult, 'feedId' | 'durationMs'>
 
-/**
- * Sync one feed: fetch, parse, store. Whatever goes wrong is recorded on the
- * feed and reported in the result; it never fails, so one broken feed cannot
- * stop the run. Logs and span attributes carry the same fields.
- */
 export const syncFeed = Effect.fn('sync.feed')(function* (
   db: Db,
   feed: FeedToSync,
@@ -147,7 +142,6 @@ const fetchAndStore = Effect.fnUntraced(function* (
   return changed
 })
 
-/** Parse the body and prepare its items for storing (span `feed.parse`). */
 export const parse = Effect.fn('feed.parse')(function* (
   body: string,
   feedUrl: string,
@@ -216,7 +210,6 @@ const recordFailure = Effect.fnUntraced(function* (
   return failed
 })
 
-/** A bug or a database failure while syncing this feed. Logged in full. */
 const reportInternal = Effect.fnUntraced(function* (
   db: Db,
   feed: FeedToSync,

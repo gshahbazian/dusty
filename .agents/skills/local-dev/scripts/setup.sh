@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# One-time (and safe to re-run) setup for local development.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -17,13 +16,10 @@ fi
 pnpm install
 
 if [ ! -f .env ]; then
-  # Dev only needs an owner email; the localhost login stand-in uses it.
   printf 'OWNER_EMAIL=owner@example.com\n' > .env
   echo "Created .env for local dev (see .env.example for deploy settings)."
 fi
 
-# The browser for `pnpm test:e2e`. Where Playwright's download is blocked,
-# DUSTY_CHROMIUM_PATH can name a Chromium that is already installed.
 install_log=$(mktemp)
 trap 'rm -f "$install_log"' EXIT
 if ! pnpm exec playwright install chromium >/dev/null 2>"$install_log"; then

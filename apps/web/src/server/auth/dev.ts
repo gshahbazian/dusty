@@ -2,12 +2,6 @@ import type { AuthProvider, Viewer } from '#/server/auth/types'
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
-/**
- * Local development stand-in for a login: every request is the owner, but
- * only when it is addressed to this machine. Even if this provider were
- * somehow enabled on a deployed Worker, requests to its public hostname would
- * be refused.
- */
 export const createDevAuth = (ownerEmail: string): AuthProvider => {
   const viewer: Viewer = {
     kind: 'owner',

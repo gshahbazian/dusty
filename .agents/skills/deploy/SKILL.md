@@ -32,6 +32,11 @@ Deploys are outward-facing. Confirm with the user before running
    Check it with `pnpm exec alchemy profile show`.
 4. **`.env`**: copy `.env.example` and set `OWNER_EMAIL` and
    `ACCESS_TEAM_DOMAIN`.
+   The team domain is also the origin of your Zero Trust login page.
+   For an optional daily photo in the empty reading pane, create an
+   [Unsplash app](https://unsplash.com/oauth/applications) and set
+   `UNSPLASH_ACCESS_KEY` to its Access Key. The empty pane uses a fixed
+   photo without the key.
 
 ## Deploy
 
@@ -50,6 +55,22 @@ To tear a stage down: `pnpm exec alchemy destroy --stage prod`. The
 
 ## Gotchas
 
+- The web Worker runs first on every request, including static assets.
+  Its preview URLs are disabled so the deployment has one app hostname
+  covered by Access. Owner sessions last 30 days. The icon paths in
+  `PUBLIC_PATHS` have a separate Access bypass policy because Safari may
+  load them for Favorites without an Access cookie. The Worker uses the
+  same list before checking auth.
+- The Worker verifies the Access signature against the team's keys and
+  checks the issuer, application audience and owner email. Missing or
+  unknown auth configuration fails closed. Rejection logs omit the token
+  and its email.
+- The Worker serves Vite's content-hashed `/assets/` files with a
+  one-year immutable cache policy, including 304 responses so that
+  revalidation preserves the policy. Server function requests skip the
+  assets binding to avoid a failed asset lookup in every trace. Other
+  paths still go through the binding, which serves Vite paths such as
+  `/@vite/client` in local development.
 - Workers with static assets get no `ctx.access` from Cloudflare ("the
   router does not pass `ctx.access` to the user Worker"). So the Access
   application is its own `Cloudflare.Access.Application` resource, and its

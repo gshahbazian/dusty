@@ -47,7 +47,6 @@ test('a day has no photo until one is saved', async () => {
 test("the first photo saved for a day stays that day's photo", async () => {
   await saveDailyBackdrop(db, '2026-11-16', river, T0)
 
-  // A second fetch that raced the first gets the first one back.
   expect(await saveDailyBackdrop(db, '2026-11-16', hills, T0 + 1)).toEqual(
     river
   )

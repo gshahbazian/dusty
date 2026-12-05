@@ -5,11 +5,6 @@ import { Miniflare } from 'miniflare'
 
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')
 
-/**
- * A real local D1 (workerd's SQLite, via Miniflare) with every migration
- * applied. Tests use this instead of mocks so SQL behaves as it does on
- * Cloudflare.
- */
 export const createTestD1 = async (): Promise<{
   readonly d1: D1Database
   readonly dispose: () => Promise<void>

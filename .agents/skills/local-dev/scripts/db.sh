@@ -1,22 +1,14 @@
 #!/usr/bin/env bash
-# Run SQL against the local D1 database used by `pnpm dev`.
-#   .agents/skills/local-dev/scripts/db.sh "select * from sync_state"
-#   .agents/skills/local-dev/scripts/db.sh            # interactive sqlite3 shell
-# Queries use Node's built-in SQLite, so only the interactive shell needs the
-# sqlite3 CLI.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=.agents/skills/local-dev/scripts
 
-# Is this the app's database (not Miniflare's metadata file)?
 is_app_db() {
   node --disable-warning=ExperimentalWarning "$here/db.mjs" "$1" \
     "select name from sqlite_master where name = '__alchemy_migrations'" |
     grep -q __alchemy_migrations
 }
 
-# Old databases can linger (an earlier stack, a renamed database), so take
-# the app database that was written most recently.
 dir=.alchemy/local/d1/cloudflare-runtime-D1DatabaseObject
 db=""
 if [ -d "$dir" ]; then

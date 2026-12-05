@@ -10,7 +10,6 @@ export interface HealthLabel {
   readonly tone: 'good' | 'warn' | 'bad'
 }
 
-/** The badge: failing beats stale beats never synced beats healthy. */
 export function healthLabel(subscription: Subscription): HealthLabel {
   if (subscription.health === 'failing') return { text: 'Failing', tone: 'bad' }
 
@@ -25,18 +24,9 @@ export function healthLabel(subscription: Subscription): HealthLabel {
 
 export interface FailureNote {
   readonly text: string
-  /** Flagged failing (red), or a recent error not yet worth alarm. */
   readonly flagged: boolean
 }
 
-/**
- * Why a feed's last fetches failed, or null if the last one worked.
- *
- * - Flagged failing (no success for `FEED_FAILING_AFTER_HOURS`): "Failing
- *   for 3 days, 12 times in a row: 404 not found".
- * - A newer error is still shown, without alarm, so a brief outage does not
- *   cry wolf: "Last fetch failed: 404 not found (2 times in a row)".
- */
 export function failureNote(
   subscription: Subscription,
   now: number
@@ -63,11 +53,6 @@ const ATTENTION_ORDER = { failing: 0, stale: 1, healthy: 2 } as const
 const byName = (a: Subscription, b: Subscription) =>
   compareNames(a.title, b.title)
 
-/**
- * Sort for display. `attention` puts failing, then stale, feeds first;
- * `latest` puts the feed with the newest article first, and feeds with no
- * articles yet last.
- */
 export function sortSubscriptions(
   subscriptions: readonly Subscription[],
   order: SortOrder
@@ -88,14 +73,9 @@ export function sortSubscriptions(
   )
 }
 
-/** Feeds that are failing or stale: the ones a cleanup pass looks at. */
 export const needsAttention = (subscription: Subscription): boolean =>
   subscription.health !== 'healthy'
 
-/**
- * The confirm button for removing a feed. Unread articles go with it, so
- * they are mentioned, but only when there are any.
- */
 export function removeConfirmation(subscription: Subscription): string {
   const count = subscription.unread
 

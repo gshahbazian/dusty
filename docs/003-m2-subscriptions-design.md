@@ -23,8 +23,8 @@ app's server functions, using SQL from `packages/db`.
 3. Fetch it. If it parses as a feed, use it.
 4. If it is an HTML page instead, look for the feed it advertises
    (`<link rel="alternate">` with an RSS, Atom or JSON Feed type), resolve
-   that against the page URL, refuse it if it is already subscribed, and
-   fetch that.
+   the first matching link against the page URL, refuse it if it is
+   already subscribed, and fetch it.
 5. Store the feed and its articles straight away.
 
 - This runs outside the sync lock and the skip window: a new feed syncs at
@@ -55,6 +55,9 @@ app's server functions, using SQL from `packages/db`.
   listed twice, or not a web address, like an `ftp:` feed) and failed
   (with the reason). Skipped entries are never sent, so they're never
   counted as added or failed.
+- Completing an import invalidates the cached subscriptions list so the
+  imported feeds appear when the owner returns to Settings. The file
+  input resets after selection so the same file can be tried again.
 - A feed that fails is still subscribed, with its failure recorded, so a
   feed that happens to be down on migration day is not lost. It shows its
   error in the health view, and is flagged failing after 2 days, like any
@@ -63,7 +66,8 @@ app's server functions, using SQL from `packages/db`.
 ## Renaming and removing
 
 - A rename sets `custom_title`; an empty name goes back to the feed's own
-  title.
+  title. Opening Rename focuses and selects the current name. Escape
+  cancels the edit.
 - Removing deletes the feed row; its articles, content and pruned keys go
   with it (foreign keys cascade), so they leave every list and count at
   once.
@@ -87,6 +91,10 @@ app's server functions, using SQL from `packages/db`.
 - Health thresholds (`FEED_FAILING_AFTER_HOURS`, `FEED_STALE_AFTER_DAYS`)
   are given to the web Worker too, from the same defaults as the sync
   service, so the view and the metrics agree.
+- Each search validator returns all of its keys, with `undefined` for
+  individual missing or invalid values. TanStack Router merges the result
+  over the raw query, so omitting a key would leave its invalid value in
+  place. Article search uses the same pattern.
 
 ## Not in M2
 

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Stop a `pnpm dev` started by dev-start.sh, including its workerd processes,
-# and the local feed server.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -13,7 +11,6 @@ ports_busy() {
 
 if [ -f "$pid_file" ]; then
   pid=$(cat "$pid_file")
-  # The same signal as Ctrl-C, sent to the whole process group.
   kill -INT -- "-$pid" 2>/dev/null || true
   for _ in $(seq 1 20); do
     kill -0 -- "-$pid" 2>/dev/null || break

@@ -11,19 +11,9 @@ import {
 
 import { BINDINGS, keyLabel, type Commands } from '#/components/keyboard/keymap'
 
-/**
- * While a dialog (the `?` overlay) or a menu (a row's right-click menu) is
- * open, keys are its own: Esc closes it, not the article.
- */
 const noOverlayOpen = () =>
   document.querySelector('[role="dialog"], [role="menu"]') === null
 
-/**
- * Bind the table's keys: those that work `'everywhere'` (the app's) or the
- * rest (the `'page'`'s). `build` runs when a key is pressed, so every
- * command sees current state. A command it leaves out doesn't fire, and
- * its key goes to the browser instead (Space still scrolls).
- */
 export function useCommands(
   which: 'everywhere' | 'page',
   build: () => Commands
@@ -45,11 +35,6 @@ export function useCommands(
   )
 }
 
-/**
- * The app's keyboard: the keys that work on every page (going to a page,
- * `?`), and the hint and overlay. TanStack Hotkeys does the listening:
- * sequences, and leaving fields and focused buttons alone.
- */
 export function KeyboardShortcuts({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [helpOpen, setHelpOpen] = useState(false)
@@ -60,8 +45,6 @@ export function KeyboardShortcuts({ children }: { children: ReactNode }) {
     goToSettings: () => void navigate({ to: '/settings' }),
   }))
 
-  // `q` and `?` close the overlay too; Esc is the dialog's own. Bound only
-  // while it is open, on top of the (then disabled) page's `q` and `?`.
   useHotkeys(
     helpOpen
       ? [
@@ -81,7 +64,6 @@ export function KeyboardShortcuts({ children }: { children: ReactNode }) {
   )
 }
 
-/** The start of a sequence typed so far (`g`), until it ends or times out. */
 function PendingKeys() {
   const registrations = useHotkeyRegistrations()
 
@@ -102,7 +84,6 @@ function PendingKeys() {
   )
 }
 
-/** The `?` overlay: every binding, straight from the table. */
 function ShortcutsHelp({
   open,
   onOpenChange,

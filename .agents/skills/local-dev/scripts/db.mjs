@@ -1,6 +1,3 @@
-// Run one SQL statement against a SQLite file and print the rows as a table.
-// Used by db.sh; Node's built-in SQLite means no sqlite3 CLI is needed.
-//   node db.mjs <database file> <sql>
 import { DatabaseSync } from 'node:sqlite'
 
 const [file, sql] = process.argv.slice(2)

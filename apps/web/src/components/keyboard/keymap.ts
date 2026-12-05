@@ -4,11 +4,6 @@ import type {
   HotkeySequence,
 } from '@tanstack/react-hotkeys'
 
-/**
- * Every keyboard shortcut, in one table. Key handling and the `?` overlay
- * both read it, so the overlay is always the truth about what is bound.
- * Keys are TanStack Hotkeys' syntax: a capital letter needs its `Shift+`.
- */
 export type Command =
   | 'down'
   | 'up'
@@ -36,13 +31,9 @@ export type Command =
 
 export interface Binding {
   readonly command: Command
-  /** Each way to type it: a chord (`'Control+D'`) or a sequence (`['G', 'G']`). */
   readonly keys: readonly Hotkey[]
-  /** What it does on a list. */
   readonly list: string
-  /** What it does with an article open, when that differs. */
   readonly article?: string
-  /** Works on every page (the app binds it), not just a list. */
   readonly everywhere?: boolean
 }
 
@@ -149,7 +140,6 @@ export const BINDINGS: readonly Binding[] = [
   },
 ]
 
-/** What a page can do right now; a command left out lets its keys through. */
 export type Commands = Partial<Record<Command, () => void>>
 
 const STEP_LABELS = new Map<HotkeyChord, string>([
@@ -159,7 +149,6 @@ const STEP_LABELS = new Map<HotkeyChord, string>([
   ['Shift+Space', 'Shift-Space'],
 ])
 
-/** One key as the overlay writes it: `j`, `G`, `Ctrl-d`, `Esc`. */
 const stepLabel = (step: HotkeyChord): string => {
   const named = STEP_LABELS.get(step)
 
@@ -169,17 +158,14 @@ const stepLabel = (step: HotkeyChord): string => {
     return `Ctrl-${step.slice('Control+'.length).toLowerCase()}`
   }
 
-  // A shifted letter is just the capital: `G`, `A`, `R`.
   if (step.startsWith('Shift+')) return step.slice('Shift+'.length)
 
   return step.length === 1 ? step.toLowerCase() : step
 }
 
-// `Array.isArray` doesn't narrow a readonly array.
 const isSequence = (hotkey: Hotkey): hotkey is HotkeySequence =>
   Array.isArray(hotkey)
 
-/** How a binding is written in the overlay and the hint: `gg`, `Ctrl-d`. */
 export const keyLabel = (hotkey: Hotkey): string => {
   if (isSequence(hotkey)) return hotkey.map(stepLabel).join('')
 

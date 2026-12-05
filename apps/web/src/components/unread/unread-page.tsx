@@ -28,7 +28,6 @@ import {
 import { useListNavigation } from '#/components/unread/use-list-navigation'
 import { useUnreadList } from '#/components/unread/use-unread-list'
 
-/** Whether a feed's page lists its unread or all articles, and switching. */
 export interface ListShowControl {
   readonly show: ListShow
   readonly onChange: (show: ListShow) => void
@@ -38,16 +37,9 @@ export interface UnreadListData {
   readonly rows: readonly ArticleRow[]
   readonly counts: readonly FeedCount[]
   readonly snapshotAt: number
-  /** The list stopped at the most rows one list loads. */
   readonly truncated: boolean
 }
 
-/**
- * An unread list (all feeds, or one): the articles in a sidebar, and the
- * open article beside them. Keyed by the snapshot, so a refresh starts from
- * the new list's state. The cursor lives out here, so after a refresh it
- * lands on the same article if the new list still has it.
- */
 export function UnreadPage({
   data,
   feedId,
@@ -57,14 +49,10 @@ export function UnreadPage({
 }: {
   data: UnreadListData
   feedId: number | null
-  /** A feed's page: whether it shows unread or all articles, and switching. */
   listShow?: ListShowControl
   articleId: number | null
   onOpenArticle: (id: number | null) => void
 }) {
-  // The cursor lives above the snapshot, so a refresh keeps it on the same
-  // article. Another list (feed, or unread / all) is a new page (the route
-  // keys it), so it starts on its first row.
   const [cursorId, setCursorId] = useState<number | null>(articleId)
 
   const listKey = `${feedId ?? 'all'}-${listShow?.show ?? 'unread'}`
@@ -115,8 +103,6 @@ function UnreadSnapshot({
   const router = useRouter()
   const articleScroll = useRef<HTMLElement>(null)
 
-  // Every feed, caught up or not: a feed's page can show its read
-  // articles too.
   const feeds = feedsByName(counts.byFeed)
 
   const cursor = cursorIndex(rows, cursorId)
@@ -143,7 +129,6 @@ function UnreadSnapshot({
     void navigate({ to: '/feeds/$feedId', params: { feedId: String(id) } })
   }
 
-  // Built when a key is pressed, so every command sees current state.
   useCommands('page', () =>
     commandsFor({
       rows,
@@ -157,8 +142,6 @@ function UnreadSnapshot({
       close: () => onOpenArticle(null),
       goToFeed: (direction) => {
         const order = [null, ...feeds.map((feed) => feed.feedId)]
-        // From where the router is going, not this page's feed: a second
-        // `]` pressed before the next list loads still moves on from it.
         const current = feedFromPath(router.latestLocation.pathname)
         const next = neighborFeed(order, current, direction)
 
@@ -171,8 +154,6 @@ function UnreadSnapshot({
       halfPage: (direction) => {
         const target = listRef.current?.halfPage(cursor, direction)
 
-        // The list moves with the cursor, so its row stays about where it
-        // was; then make sure all of it shows.
         if (target !== undefined) moveTo(target)
       },
     })
@@ -203,8 +184,6 @@ function UnreadSnapshot({
           onPickFeed={goToFeed}
         />
 
-        {/* An empty list is just empty: the picker's count says (0), and the
-            screen-reader heading says "0 unread". */}
         <p aria-live="polite" className="sr-only">
           {announcement}
         </p>
@@ -228,7 +207,6 @@ function UnreadSnapshot({
         />
       </aside>
 
-      {/* Each article gets a fresh scroller that starts at the top. */}
       <section
         key={articleId}
         ref={articleScroll}
@@ -268,13 +246,6 @@ function UnreadSnapshot({
   )
 }
 
-/**
- * Run the sync, wait for it, then reload the list and counts, so what it
- * fetched shows at once. A sync that ran a few minutes ago is skipped and
- * returns at once; a running one takes at most its on-demand budget. If the
- * sync can't be reached, say so and leave the list as it is. `reload` skips
- * the sync, for when the page already knows newer articles are stored.
- */
 function useRefresh(onFailed: (text: string) => void) {
   const router = useRouter()
 
@@ -287,7 +258,6 @@ function useRefresh(onFailed: (text: string) => void) {
       onFailed("Couldn't check the feeds. The list is unchanged; try again."),
   })
 
-  // New articles are already stored: just load the list again.
   const reload = useMutation({
     mutationFn: () => router.invalidate(),
     onError: () =>

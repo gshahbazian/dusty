@@ -17,7 +17,6 @@ import {
   removeConfirmation,
 } from '#/components/subscriptions/health'
 
-/** One subscription: its name, health and actions. */
 export function SubscriptionRow({
   subscription,
   now,
@@ -29,7 +28,6 @@ export function SubscriptionRow({
   highlighted: boolean
   onChanged: () => void
 }) {
-  // Which of the row's own forms is open: local UI, nothing else needs it.
   const [renaming, setRenaming] = useState(false)
   const [confirmingRemove, setConfirmingRemove] = useState(false)
 
@@ -62,8 +60,6 @@ export function SubscriptionRow({
           />
         )}
         {!renaming && (
-          // The name links to the website's home page (sync keeps only
-          // http(s) addresses), when the feed names one.
           <h3 className="font-medium break-words">
             {subscription.siteUrl === null && subscription.title}
             {subscription.siteUrl !== null && (
@@ -209,17 +205,13 @@ function RenameForm({
       <Label className="sr-only" htmlFor={`rename-${subscription.id}`}>
         New name for {subscription.title}
       </Label>
-      {/* Opening the form is asking to type a name: the cursor goes there,
-          with the current name selected. */}
       <Input
         id={`rename-${subscription.id}`}
         name="title"
         defaultValue={subscription.customTitle ?? ''}
-        // The owner just pressed Rename: focus belongs here, not on load.
         // oxlint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         onFocus={(event) => event.currentTarget.select()}
-        // Esc backs out, like Cancel.
         onKeyDown={(event) => {
           if (event.key === 'Escape') onDone(false)
         }}

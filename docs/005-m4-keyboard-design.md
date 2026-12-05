@@ -129,6 +129,13 @@ bound.
   heights, some overscan). Thousands of rows cost a few dozen DOM nodes, so
   scrolling and key presses stay fast. Rows keep `aria-setsize` and
   `aria-posinset` so the list's length is still announced.
+- TanStack Virtual's hook returns functions the React Compiler cannot
+  memoize. The lint directive at the hook call permits that integration.
+  The list owns the virtualizer so scrolling only re-renders the list.
+  Its measured heights are retained when the list is hidden on mobile.
+  Returning from an article waits one frame for layout and router scroll
+  restoration before bringing the article's row back into view. The
+  restoration key is specific to the feed and unread/all view.
 - **A cap on what one list loads.** `listUnread` (now `listArticles`)
   returns at most 5,000 rows; the counts still count everything. When a
   list is longer, the page says "Showing the first 5,000. Refresh after
@@ -158,6 +165,9 @@ bound.
   so `u` can't undo an earlier action while a later one is saving.
 - However an article closes (its button, `q`, the browser's Back),
   opening it again marks it read again.
+- Opening the article already shown is a no-op. Navigating to the same
+  route would reload the snapshot and could empty a list that the owner
+  had just read to the end.
 - With an article open that isn't in the list, `j` opens the top row and
   `k` does nothing, rather than stepping from a row the owner never
   chose.

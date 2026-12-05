@@ -1,16 +1,3 @@
-/**
- * The Content Security Policy for every response. Article HTML comes from
- * strangers: it is cleaned when stored, and this is the second layer.
- *
- * - Scripts: only those the app rendered with this request's nonce, and the
- *   app chunks they load (`'strict-dynamic'`). Nothing else runs.
- * - Everything else is off unless the app needs it: its own styles, fonts
- *   and API calls, and images over https (article images).
- * - No frames, plugins, or form posts elsewhere; no `<base>` tricks.
- *
- * `alchemy dev` needs a little more: Vite injects styles from scripts and
- * talks to its dev server over a websocket.
- */
 export const contentSecurityPolicy = (options: {
   readonly nonce: string
   readonly dev: boolean
@@ -37,7 +24,6 @@ export const contentSecurityPolicy = (options: {
   return directives.map((directive) => directive.join(' ')).join('; ')
 }
 
-/** A fresh, unguessable nonce for one response. */
 export const createNonce = (): string => {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
 

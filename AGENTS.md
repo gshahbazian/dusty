@@ -29,6 +29,10 @@ Read the matching `SKILL.md` before doing these:
 
 ## Rules of the road
 
+- Prose code comments are prohibited, including docstrings, JSDoc, JSX
+  comments, and explanations next to lint directives. Put implementation
+  rationale and non-obvious constraints in the relevant Markdown documentation.
+  Keep machine directives, required notices, and tool-generated output.
 - Effect is for the sync service. The web app is plain TypeScript and
   React; it calls the sync service through `toRpcAsync`. The one use of
   Effect in the web app is `effect/Schema`, on purpose, to validate what

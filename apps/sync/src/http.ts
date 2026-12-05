@@ -6,10 +6,6 @@ import * as Layer from 'effect/Layer'
 
 import type { FeedToSync, FetchErrorType } from '@dusty/db'
 
-/**
- * How the sync service reaches the web. Deployed it is the platform's
- * `fetch`; tests swap in a function that serves fixtures.
- */
 export class HttpFetch extends Context.Service<
   HttpFetch,
   { readonly fetch: (request: Request) => Promise<Response> }
@@ -20,12 +16,10 @@ export const HttpFetchLive = Layer.succeed(
   HttpFetch.of({ fetch: (request) => fetch(request) })
 )
 
-/** A fetch that failed, with the error in plain words for the health view. */
 export class FeedFetchError extends Data.TaggedError('FeedFetchError')<{
   readonly errorType: FetchErrorType
   readonly message: string
   readonly httpStatus: number | null
-  /** Technical detail for logs (never shown as the plain-words error). */
   readonly detail?: string
 }> {}
 
@@ -39,7 +33,6 @@ export type FetchResult =
       readonly lastModified: string | null
     }
 
-/** What a fetch needs: the URL, and what the last fetch said about it. */
 export type FetchTarget = Pick<FeedToSync, 'url' | 'etag' | 'lastModified'>
 
 export interface FetchSettings {
@@ -57,11 +50,6 @@ const ACCEPT = [
   '*/*;q=0.8',
 ].join(', ')
 
-/**
- * Fetch a feed politely: a clear user agent, and `If-None-Match` /
- * `If-Modified-Since` so an unchanged feed answers 304 with no body. The
- * whole fetch, body included, has a time limit and a size cap.
- */
 export const fetchFeed = Effect.fn('feed.fetch')(function* (
   feed: FetchTarget,
   settings: FetchSettings
@@ -123,7 +111,6 @@ const requestHeaders = (
   return headers
 }
 
-/** A thrown fetch error: the network failed, or our own typed failure. */
 const toFetchError = (cause: unknown): FeedFetchError => {
   if (cause instanceof FeedFetchError) return cause
 
@@ -135,10 +122,6 @@ const toFetchError = (cause: unknown): FeedFetchError => {
   })
 }
 
-/**
- * Turn a response into a result. A bad status or an oversized body throws a
- * `FeedFetchError`, which `toFetchError` passes through as the failure.
- */
 const readResponse = async (
   response: Response,
   maxBytes: number
@@ -178,7 +161,6 @@ const readResponse = async (
   }
 }
 
-/** The body, or null as soon as it passes `maxBytes`. */
 const readCapped = async (
   response: Response,
   maxBytes: number
@@ -224,10 +206,6 @@ const readCapped = async (
   return bytes
 }
 
-/**
- * Decode the body with the charset from the Content-Type header, else the
- * XML declaration, else UTF-8.
- */
 const decode = (bytes: Uint8Array, contentType: string | null): string => {
   const charset = (
     headerCharset(contentType) ??
@@ -235,7 +213,6 @@ const decode = (bytes: Uint8Array, contentType: string | null): string => {
     'utf-8'
   ).toLowerCase()
 
-  // Workers' TextDecoder only knows UTF-8, and these are common in old feeds.
   if (WINDOWS_1252_LABELS.has(charset)) return decodeWindows1252(bytes)
 
   try {
@@ -245,7 +222,6 @@ const decode = (bytes: Uint8Array, contentType: string | null): string => {
   }
 }
 
-/** Labels browsers decode as Windows-1252 (the WHATWG Encoding standard). */
 const WINDOWS_1252_LABELS = new Set([
   'iso-8859-1',
   'iso8859-1',
@@ -257,7 +233,6 @@ const WINDOWS_1252_LABELS = new Set([
   'cp1252',
 ])
 
-/** Windows-1252's characters for bytes 0x80 to 0x9f; the rest match Latin-1. */
 const WINDOWS_1252_HIGH = [
   0x20_ac, 0x81, 0x20_1a, 0x01_92, 0x20_1e, 0x20_26, 0x20_20, 0x20_21, 0x02_c6,
   0x20_30, 0x01_60, 0x20_39, 0x01_52, 0x8d, 0x01_7d, 0x8f, 0x90, 0x20_18,
@@ -306,7 +281,6 @@ const STATUS_WORDS = new Map([
   [504, 'gateway timeout'],
 ])
 
-/** e.g. "404 not found", for the health view. */
 const describeStatus = (status: number): string => {
   const words = STATUS_WORDS.get(status)
 

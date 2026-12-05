@@ -3,7 +3,6 @@ import { asc, sql } from 'drizzle-orm'
 import type { Db } from '#/client'
 import { feeds } from '#/schema'
 
-/** How a fetch went wrong, for health, logs and metrics. */
 export type FetchErrorType =
   | 'timeout'
   | 'network'
@@ -12,7 +11,6 @@ export type FetchErrorType =
   | 'invalid_feed'
   | 'internal'
 
-/** One feed item, cleaned and ready to store. */
 export interface StoredItem {
   readonly itemKey: string
   readonly url: string | null
@@ -20,7 +18,6 @@ export interface StoredItem {
   readonly author: string | null
   readonly contentHtml: string | null
   readonly excerpt: string | null
-  /** From the feed; null when it has none (or a bad one). */
   readonly publishedAt: number | null
   readonly contentHash: string
 }
@@ -32,10 +29,6 @@ export interface FeedToSync {
   readonly lastModified: string | null
 }
 
-/**
- * Every feed, least recently fetched first (never-fetched feeds lead), so a
- * run cut short by its time budget is continued by the next run.
- */
 export const listFeedsToSync = (db: Db): Promise<FeedToSync[]> =>
   db
     .select({
@@ -55,25 +48,13 @@ export interface FeedChanged {
   readonly lastModified: string | null
   readonly httpStatus: number
   readonly now: number
-  /**
-   * Store new articles as already read. Used by OPML import, so importing a
-   * feed does not flood the unread list with its back catalogue.
-   */
   readonly newArticlesRead?: boolean
 }
 
-/**
- * D1 limits a single string (and so a bound parameter) to about 2 MB. Items
- * go to SQL as JSON through `json_each`, split into chunks well under that.
- */
 const MAX_CHUNK_BYTES = 1_000_000
 
 const encoder = new TextEncoder()
 
-/**
- * Split values into JSON arrays that each stay under `MAX_CHUNK_BYTES`.
- * Always at least one (possibly `[]`), so a batch always has a statement.
- */
 const jsonChunks = <T>(values: readonly T[]): [string, ...string[]] => {
   const chunks: string[] = []
   let current: string[] = []
@@ -93,24 +74,9 @@ const jsonChunks = <T>(values: readonly T[]): [string, ...string[]] => {
     size += bytes
   }
 
-  // Chunk order does not matter: each one is written independently.
   return [`[${current.join(',')}]`, ...chunks]
 }
 
-/**
- * Store a feed that returned new content (a 200), in one atomic batch:
- *
- * - Upsert its items' metadata. New ones are inserted unread; existing ones
- *   are updated only if they changed. `read_at`, `read_action_id`,
- *   `first_seen_at` and `published_at` are never touched after insert.
- *   Keys in `pruned_items` are skipped, so pruned articles stay gone.
- * - Write the HTML of every article inserted or changed now into
- *   `article_content`, and remove it for changed items that lost theirs.
- * - Mark pruned keys still in the feed as seen now.
- * - Record a successful fetch on the feed.
- *
- * Returns how many items were new.
- */
 export const recordFeedChanged = async (
   db: Db,
   feedId: number,
@@ -179,13 +145,6 @@ export const recordFeedChanged = async (
   const [firstChunk, ...moreChunks] = jsonChunks(metadata)
   const upserts = [upsert(firstChunk), ...moreChunks.map(upsert)] as const
 
-  // Only articles inserted or changed by this fetch (`updated_at = now`)
-  // get their HTML written; unchanged ones keep what they have.
-  //
-  // `cross join` makes SQLite loop over the items and look each article up
-  // by (feed_id, item_key). With a plain join it looped over the feed's
-  // articles and scanned every item for each one, so adding a feed took
-  // quadratic time (6,000 items: 14 s, holding the database the whole time).
   const contentWrites = jsonChunks(contents).map((chunk) =>
     db.run(sql`
       insert into article_content (article_id, html)
@@ -246,8 +205,6 @@ export const recordFeedChanged = async (
     where id = ${feedId}
   `)
 
-  // The upserts run first and the feed update last: it counts the articles
-  // this fetch inserted.
   const results = await db.batch([
     ...upserts,
     ...contentWrites,
@@ -265,11 +222,6 @@ export const recordFeedChanged = async (
   return { newItems }
 }
 
-/**
- * The newest date the feed gives its items. `last_published_at` also counts
- * items first stored by this fetch, whose undated ones are dated now, so a
- * feed without item dates still shows as active while it keeps posting.
- */
 const newestDate = (items: readonly StoredItem[]): number | null => {
   const dates = items.flatMap((item) => {
     if (item.publishedAt === null) return []
@@ -282,10 +234,6 @@ const newestDate = (items: readonly StoredItem[]): number | null => {
   return Math.max(...dates)
 }
 
-/**
- * Record a 304: the feed is unchanged since the last 200, so every pruned
- * key seen in that response is still in the feed.
- */
 export const recordFeedNotModified = async (
   db: Db,
   feedId: number,
@@ -313,13 +261,11 @@ export const recordFeedNotModified = async (
 
 export interface FeedFailure {
   readonly errorType: FetchErrorType
-  /** Plain words for the health view, e.g. "404 not found". */
   readonly message: string
   readonly httpStatus: number | null
   readonly now: number
 }
 
-/** Record a failed fetch. The first failure time is kept until a success. */
 export const recordFeedFailure = async (
   db: Db,
   feedId: number,

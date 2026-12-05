@@ -26,8 +26,6 @@ describe('retryBusy', () => {
   })
 
   test('also tries again when local D1 hides the busy error', async () => {
-    // What workerd hands JavaScript when SQLITE_BUSY hits while local D1
-    // reads the bookmark: the SQLite error itself only goes to its log.
     const hidden = new Error(
       'D1_ERROR: Failed to get session commit token: internal error; reference = d8a18bjf1o17a9a971hnp809'
     )
@@ -65,7 +63,6 @@ describe('retryBusy', () => {
   })
 
   test('outlasts a lock held for longer than a second', async () => {
-    // Adding a 3,000-article feed holds the write lock for seconds locally.
     const lockedUntil = Date.now() + 1500
     let calls = 0
 

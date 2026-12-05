@@ -17,20 +17,8 @@ import { query } from '#/database'
 import { Metrics } from '#/metrics'
 import { syncFeed, type FeedResult } from '#/sync-feed'
 
-/** A feed the run did not start because its time budget ran out. */
 const NOT_STARTED = 'not_started'
 
-/**
- * One sync run, traced as one `sync.run` span:
- *
- * 1. Claim the lock with a fresh run id, or skip (already running, or an
- *    on-demand run too soon after the last one).
- * 2. Sync feeds, least recently fetched first, a few at a time. Once the time
- *    budget is spent no new feed starts, and the run ends `cut_short`; the
- *    next run continues with the feeds this one did not reach.
- * 3. Prune read articles, count feed health, write the run's metrics.
- * 4. Release the lock, if this run still holds it.
- */
 export const runSync = Effect.fn('sync.run')(function* (
   db: Db,
   trigger: SyncTrigger,
@@ -79,7 +67,6 @@ export const runSync = Effect.fn('sync.run')(function* (
       Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis
 
-        // Only start a feed if its fetch can time out before the deadline.
         if (now + settings.feedTimeoutMs > deadline) return NOT_STARTED
 
         return yield* syncFeed(db, feed, trigger, settings)
@@ -170,7 +157,6 @@ export const runSync = Effect.fn('sync.run')(function* (
   return ran
 })
 
-/** How long a run may take, last feed included. */
 export const runBudgetMs = (
   trigger: SyncTrigger,
   settings: SyncSettings

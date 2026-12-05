@@ -27,52 +27,28 @@ export type Notice =
   | { readonly kind: 'info'; readonly text: string }
   | { readonly kind: 'error'; readonly text: string }
 
-/** A mark-read action: the ids, its snapshot, and how to describe it. */
 interface MarkRead {
   readonly ids: readonly number[]
   readonly snapshotAt: number | null
   readonly describe: (count: number) => string
 }
 
-/**
- * The state of one loaded list (one snapshot): which articles the server
- * has confirmed read, the last undoable action, and a notice to show. The
- * page only ever shows what the server said it saved, and asks only this
- * hook whether an article is read (`isRead`), the open one included.
- *
- * The writes are mutations; the row actions are disabled while any marking
- * one is in flight. Opening an article reads it without that, so reading
- * quickly (`j` / `k`) never greys out the list.
- */
 export function useUnreadList(
   rows: readonly ArticleRow[],
   snapshotAt: number,
-  /** The open article: it may not be one of these rows (opened by link). */
   openId: number | null
 ) {
   const queryClient = useQueryClient()
-  // Local screen state, confirmed by the server: there is no other home.
   const [overrides, setOverrides] = useState<ReadOverrides>(new Map())
   const [notice, setNotice] = useState<Notice | null>(null)
-  // The latest mark action not yet undone, for `u` (even once its notice
-  // is dismissed).
   const [lastActionId, setLastActionId] = useState<string | null>(null)
 
-  // Rows a feed's "all" list loaded already read (none in an unread list).
-  // The page is keyed by the snapshot, so `rows` never change under this.
   const loadedRead = readWhenLoaded(rows)
 
-  // The open article, for its read state when it isn't one of these rows.
-  // The article view asks for the same query, so this costs no request.
   useQuery({ ...articleQuery(openId ?? 0), enabled: openId !== null })
 
   const listed = new Set(rows.map((row) => row.id))
 
-  /**
-   * A write confirmed: note it for this list, and in the cached article,
-   * whose `readAt` is kept for good (`staleTime: Infinity`) and would
-   * otherwise say the old state the next time it's shown.
-   */
   const apply = (ids: readonly number[], read: boolean) => {
     setOverrides((current) => withRead(current, ids, read))
 
@@ -112,11 +88,9 @@ export function useUnreadList(
     onError: () => failed("Couldn't mark that read."),
   })
 
-  /** Opening an article reads it; quietly, unless it fails. */
   const markOpened = useMutation({
     mutationFn: (id: number) =>
       markArticlesRead({ data: { ids: [id], snapshotAt: null } }),
-    // Read either way: just now, or already (by another device, say).
     onSuccess: (_result, id) => apply([id], true),
     onError: () => failed("Couldn't mark the article read."),
   })
@@ -144,11 +118,6 @@ export function useUnreadList(
     onError: () => failed("Couldn't undo."),
   })
 
-  /**
-   * Whether an article is read now: as written since this list loaded,
-   * else as the list loaded it, else (not one of its rows: opened by link)
-   * as its cached article says.
-   */
   const isReadNow = (id: number): boolean => {
     if (overrides.has(id) || listed.has(id)) {
       return isRead(overrides, id, loadedRead)
@@ -190,7 +159,6 @@ export function useUnreadList(
 
     undo: (actionId: string) => undo.mutate(actionId),
 
-    /** Undo the latest mark action, if there is one left to undo. */
     undoLast: () => {
       if (lastActionId === null) {
         setNotice({ kind: 'info', text: 'Nothing to undo.' })

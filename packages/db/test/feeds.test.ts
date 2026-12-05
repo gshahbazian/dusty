@@ -77,7 +77,6 @@ const articlesOf = (feedId: number) =>
     .where(eq(schema.articles.feedId, feedId))
     .orderBy(schema.articles.itemKey)
 
-/** Each article's stored HTML, by item key (articles without content omitted). */
 const contentOf = async (feedId: number) => {
   const rows = await db
     .select({
@@ -209,7 +208,6 @@ describe('recordFeedChanged', () => {
 
   test("stores a fetch bigger than D1's limit on one value, split into chunks", async () => {
     const feedId = await addFeed('https://a.test/feed')
-    // 250 articles of 10 KB: 2.5 MB of HTML, more than one 2 MB value holds.
     const body = 'x'.repeat(10_000)
 
     const big = Array.from({ length: 250 }, (_, i) =>
@@ -281,7 +279,6 @@ describe('article content', () => {
       [item('a', { contentHtml: '<p>edited</p>', contentHash: 'h2' })],
       T0 + HOUR
     )
-    // Same hash: nothing changed, so nothing is rewritten.
     await changed(
       feedId,
       [item('a', { contentHtml: '<p>ignored</p>', contentHash: 'h2' })],
@@ -406,7 +403,6 @@ describe('pruning', () => {
 
     await prune(prunedAt)
 
-    // The item has left the feed; later fetches succeed without it.
     await changed(feedId, [item('b')], prunedAt + DAY)
     await changed(feedId, [item('b'), item('c')], prunedAt + 29 * DAY)
     await prune(prunedAt + 29 * DAY)
@@ -440,7 +436,6 @@ describe('pruning', () => {
     await markRead(feedId, T0)
     await prune(T0 + 14 * DAY)
 
-    // The feed still lists `a`, so the next fetch is unchanged.
     await changed(feedId, [item('a')], T0 + 15 * DAY)
     await recordFeedNotModified(db, feedId, T0 + 60 * DAY)
 
@@ -509,7 +504,6 @@ describe('countFeedHealth', () => {
         staleAfterMs: 90 * DAY,
       })
     ).toEqual({
-      // The new, never-synced feed has no articles yet, so it reads stale.
       healthy: 1,
       stale: 2,
       failing: 2,

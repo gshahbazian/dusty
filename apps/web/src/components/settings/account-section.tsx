@@ -2,13 +2,11 @@ import { cn } from 'cn'
 
 import { buttonVariants } from '#/components/ui/button'
 
-/** Who is signed in, and logging out. */
 export function AccountSection({
   email,
   logoutUrl,
 }: {
   email: string
-  /** From the auth provider (Cloudflare Access's logout, or `/` in dev). */
   logoutUrl: string
 }) {
   return (

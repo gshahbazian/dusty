@@ -6,20 +6,10 @@ import type { ParsedItem } from '#/parse'
 const DAY = 24 * 60 * 60_000
 const MAX_TITLE_LENGTH = 500
 
-/**
- * Article HTML bigger than this (UTF-8 bytes, after cleaning) is not stored;
- * the article keeps its title, excerpt and link to the original. It keeps
- * every write well under D1's ~2 MB limit on a single value.
- */
 export const MAX_CONTENT_BYTES = 400_000
 
 const encoder = new TextEncoder()
 
-/**
- * Turn parsed feed items into rows to store: a stable key per item, cleaned
- * HTML, plain-text title and excerpt, a trusted date and a content hash. An
- * item listed twice in one feed is kept once (the first time it appears).
- */
 export const toStoredItems = async (
   items: readonly ParsedItem[],
   now: number
@@ -45,9 +35,6 @@ const toStoredItem = async (
   const title = plainTitle(item.title)
   const publishedAt = trustedDate(item.published, now)
 
-  // The fallback leaves out the content, so a publisher's edit to an item
-  // with no id or link does not make it a new article. Content counts only
-  // when there is no title or date to go on.
   const itemKey =
     item.id ??
     item.link ??
@@ -61,7 +48,6 @@ const toStoredItem = async (
     title,
     author: item.author,
     contentHtml,
-    // From the full content, so an article too big to store still has one.
     excerpt: cleaned === null ? null : excerptOf(cleaned),
     publishedAt,
     contentHash,
@@ -78,7 +64,6 @@ const fallbackKeyParts = (
   return [title, published]
 }
 
-/** The cleaned HTML, unless it is too big to store. */
 const storableContent = (html: string | null): string | null => {
   if (html === null) return null
 
@@ -97,7 +82,6 @@ const cleanedContent = (item: ParsedItem): string | null => {
   return cleaned
 }
 
-/** A title as plain text: tags stripped, entities decoded, length capped. */
 export const plainTitle = (title: string | null): string | null => {
   if (title === null) return null
 
@@ -108,11 +92,6 @@ export const plainTitle = (title: string | null): string | null => {
   return text
 }
 
-/**
- * The item's date, if it is believable. Missing, unreadable, or more than a
- * day in the future gives null, and the article is dated when first seen, so
- * a bad date cannot pin it to the top of a list.
- */
 const trustedDate = (raw: string | null, now: number): number | null => {
   if (raw === null) return null
 

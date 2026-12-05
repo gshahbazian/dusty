@@ -8,11 +8,6 @@ import { createNonce, withSecurityHeaders } from '#/server/security-headers'
 
 let auth: AuthProvider | undefined
 
-/**
- * The Worker entry. Every request comes here first, static assets included
- * (`runWorkerFirst`), and nothing but the home screen icon is served until
- * auth says it is from the owner.
- */
 export default {
   async fetch(
     request: Request,
@@ -21,12 +16,10 @@ export default {
   ): Promise<Response> {
     auth ??= authFromEnv(env)
 
-    // A fresh nonce per response: the CSP only lets scripts carrying it run.
     const csp = { nonce: createNonce(), dev: env.AUTH_MODE === 'dev' }
     const { pathname } = new URL(request.url)
     const readsFile = request.method === 'GET' || request.method === 'HEAD'
 
-    // The home screen icon, for anyone (see `PUBLIC_PATHS`).
     if (
       env.ASSETS !== undefined &&
       readsFile &&

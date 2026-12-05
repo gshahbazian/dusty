@@ -7,4 +7,8 @@ local edits below so future upstream merges stay easy.
 
 ## Local changes
 
-- None yet.
+- Remove prose comments and replace the rule requiring assertion safety
+  comments with Dusty's rule against prose comments. The checks for chained
+  assertions, widening, and unsafe dictionary types still apply.
+- `shared/type-alias-resolution.ts` uses Oxlint's visitor keys to identify
+  ESTree child-node properties when traversing type aliases.

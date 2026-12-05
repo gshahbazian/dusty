@@ -4,10 +4,8 @@ import { UnreadPage } from '#/components/unread/unread-page'
 import { parseArticleSearch } from '#/lib/article-search'
 import { getArticleList } from '#/server/articles'
 
-/** Every unread article, oldest first: the daily triage pass. */
 export const Route = createFileRoute('/')({
   validateSearch: parseArticleSearch,
-  // Opening an article changes the search, not the list: no reload.
   loaderDeps: () => ({}),
   loader: () => getArticleList({ data: { feedId: null, show: 'unread' } }),
   component: AllUnread,

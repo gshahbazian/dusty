@@ -5,10 +5,6 @@ export class DatabaseError extends Data.TaggedError('DatabaseError')<{
   readonly operation: string
   readonly cause: Error
 }> {
-  /**
-   * The whole cause chain, e.g. drizzle's "Failed query: ..." followed by
-   * D1's own error. The first message alone rarely says what went wrong.
-   */
   get detail(): string {
     const messages: string[] = []
     let current: unknown = this.cause
@@ -22,7 +18,6 @@ export class DatabaseError extends Data.TaggedError('DatabaseError')<{
   }
 }
 
-/** Run one database call as an Effect, traced as `db.<operation>`. */
 export const query = <A>(operation: string, run: () => Promise<A>) =>
   Effect.tryPromise({
     try: run,

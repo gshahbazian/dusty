@@ -2,7 +2,6 @@ import { sql } from 'drizzle-orm'
 
 import type { Db } from '#/client'
 
-/** One row of an article list: metadata only, never the article's HTML. */
 export interface ArticleRow {
   readonly id: number
   readonly feedId: number
@@ -11,39 +10,20 @@ export interface ArticleRow {
   readonly url: string | null
   readonly excerpt: string | null
   readonly publishedAt: number
-  /** When it was read; null while unread (always null in an unread list). */
   readonly readAt: number | null
 }
 
-/** Which articles a list shows: the unread ones, or all that are stored. */
 export type ListShow = 'unread' | 'all'
 
 const FEED_TITLE = sql`coalesce(feeds.custom_title, feeds.title, feeds.url)`
 
-/** A list row's columns (articles joined to feeds). */
 const ROW_COLUMNS = sql`articles.id as id, articles.feed_id as feedId,
   ${FEED_TITLE} as feedTitle, articles.title as title, articles.url as url,
   articles.excerpt as excerpt, articles.published_at as publishedAt,
   articles.read_at as readAt`
 
-/**
- * Most rows one list loads (about 2.5 MB of JSON). Counts still count
- * everything; a longer list shows its first rows, and refreshing after
- * triaging them loads the next. "Mark all above" then sends at most this
- * many ids, well inside what the server accepts.
- */
 export const LIST_LIMIT = 5000
 
-/**
- * Articles, in list order: the unread ones, or (`show: 'all'`, a feed's
- * list only) every stored one, read or not. The global list (no `feedId`)
- * is oldest first; a feed's list is newest first. `id` breaks ties in the
- * same direction, so the order never shuffles between loads.
- *
- * Only articles first seen by `seenBy` (the list's snapshot time) are
- * listed: the same rule "mark all above" checks, so every row on screen is
- * one it will act on, even if a sync lands while the list is being read.
- */
 export const listArticles = (
   db: Db,
   options: {
@@ -79,12 +59,6 @@ export const listArticles = (
   `)
 }
 
-/**
- * Whether a list would gain articles if it were loaded again: any article
- * (in this feed, or any feed) first seen after the list's snapshot. An
- * article first seen later is always unread, so this holds for unread and
- * all lists alike. Indexed lookups only; the page polls it.
- */
 export const hasArticlesSince = async (
   db: Db,
   options: { readonly feedId: number | null; readonly after: number }
@@ -107,10 +81,6 @@ export interface FeedCount {
   readonly unread: number
 }
 
-/**
- * Unread counts for every feed (zeros included), in one query, counting
- * the same articles the list shows: those first seen by `seenBy`.
- */
 export const unreadCounts = (
   db: Db,
   options: { readonly seenBy: number }
@@ -132,7 +102,6 @@ export interface Article extends ArticleRow {
   readonly siteUrl: string | null
 }
 
-/** One article with its HTML, for reading. Null if it no longer exists. */
 export const getArticle = async (
   db: Db,
   articleId: number
@@ -154,24 +123,12 @@ export const getArticle = async (
 }
 
 export interface MarkRead {
-  /** Exactly the articles to mark, e.g. the rows above the chosen one. */
   readonly ids: readonly number[]
-  /**
-   * The list's snapshot time: articles first seen after it are never
-   * marked, even if listed. Null for actions not tied to a list (opening an
-   * article).
-   */
   readonly snapshotAt: number | null
   readonly actionId: string
   readonly now: number
 }
 
-/**
- * Mark articles read, in one statement, and return the IDs it changed.
- * Rows already read are left as they are (and are not part of the action,
- * so undo will not touch them). The IDs go in as one JSON parameter, so any
- * number of them fits under D1's parameter limit.
- */
 export const markRead = async (db: Db, mark: MarkRead): Promise<number[]> => {
   const rows = await db.all<{ id: number }>(sql`
     update articles set read_at = ${mark.now}, read_action_id = ${mark.actionId}
@@ -184,7 +141,6 @@ export const markRead = async (db: Db, mark: MarkRead): Promise<number[]> => {
   return rows.map((row) => row.id)
 }
 
-/** Mark one article unread. Returns whether it changed. */
 export const markUnread = async (
   db: Db,
   articleId: number
@@ -198,11 +154,6 @@ export const markUnread = async (
   return rows.length > 0
 }
 
-/**
- * Undo a mark-read action: exactly the articles still carrying its id go
- * back to unread. One marked unread, or read again by a later action, since
- * then no longer carries it and is left alone.
- */
 export const undoMarkRead = async (
   db: Db,
   actionId: string

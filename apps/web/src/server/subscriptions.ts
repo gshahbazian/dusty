@@ -14,20 +14,16 @@ import { ownerOnly } from '#/server/middleware'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-/** Most OPML entries sent to the sync service in one call. */
 export const IMPORT_BATCH_SIZE = 10
 
-/** OPML files bigger than this are refused (a few thousand feeds fit). */
 const MAX_OPML_CHARS = 2_000_000
 
-/** The health thresholds the sync service uses, from the Worker's env. */
 const healthOptions = (env: RequestContext['env']) => ({
   now: Date.now(),
   failingAfterMs: Number(env.FEED_FAILING_AFTER_HOURS) * HOUR,
   staleAfterMs: Number(env.FEED_STALE_AFTER_DAYS) * DAY,
 })
 
-/** Every subscription with its unread count and health. */
 export const getSubscriptions = createServerFn({ method: 'GET' })
   .middleware([ownerOnly])
   .handler(async ({ context }) => ({
@@ -38,7 +34,6 @@ export const getSubscriptions = createServerFn({ method: 'GET' })
     now: Date.now(),
   }))
 
-/** Subscribe to a feed, or a page that advertises one, and sync it now. */
 export const addSubscription = createServerFn({ method: 'POST' })
   .middleware([ownerOnly])
   .validator(
@@ -50,7 +45,6 @@ export const addSubscription = createServerFn({ method: 'POST' })
     toRpcAsync<Sync>(context.env.SYNC).addFeed(data.url)
   )
 
-/** Change a feed's display title; an empty title goes back to its own. */
 export const renameSubscription = createServerFn({ method: 'POST' })
   .middleware([ownerOnly])
   .validator(
@@ -65,17 +59,12 @@ export const renameSubscription = createServerFn({ method: 'POST' })
     renameFeed(dbFor(context.env), data.id, data.title)
   )
 
-/** Unsubscribe; the feed's articles leave every list at once. */
 export const removeSubscription = createServerFn({ method: 'POST' })
   .middleware([ownerOnly])
   .validator(Schema.decodeUnknownSync(Schema.Struct({ id: Schema.Int })))
   .handler(({ context, data }) => removeFeed(dbFor(context.env), data.id))
 
 export interface OpmlEntry extends ImportEntry {
-  /**
-   * Already subscribed, listed earlier in the same file, or not a web
-   * address (an `ftp:` feed, say): never sent, counted or reported as added.
-   */
   readonly skip: 'subscribed' | 'duplicate' | 'not-web' | null
 }
 
@@ -90,7 +79,6 @@ interface Outline {
   readonly outlines?: readonly Outline[]
 }
 
-/** Every feed an OPML outline tree lists, folders flattened. */
 const feedsIn = (outlines: readonly Outline[]): ImportEntry[] =>
   outlines.flatMap((outline) => {
     const children = feedsIn(outline.outlines ?? [])
@@ -102,16 +90,11 @@ const feedsIn = (outlines: readonly Outline[]): ImportEntry[] =>
     return [{ url: outline.xmlUrl, title }, ...children]
   })
 
-/** A typed preview, so the union does not widen to a plain object. */
 const invalidOpml = (reason: string): OpmlPreview => ({
   status: 'invalid',
   reason,
 })
 
-/**
- * Read an OPML file: the feeds it lists, and which of them would be skipped
- * (already subscribed, or listed twice). Nothing is subscribed yet.
- */
 export const previewOpml = createServerFn({ method: 'POST' })
   .middleware([ownerOnly])
   .validator(
@@ -158,7 +141,6 @@ const readOutlines = (opml: string): readonly Outline[] | null => {
   }
 }
 
-/** Why an entry is skipped; `url` is null when it isn't a web address. */
 const skipReason = (
   url: string | null,
   known: ReadonlySet<string>,
@@ -173,7 +155,6 @@ const skipReason = (
   return null
 }
 
-/** Import one batch of OPML entries (the page sends them a few at a time). */
 export const importSubscriptions = createServerFn({ method: 'POST' })
   .middleware([ownerOnly])
   .validator(

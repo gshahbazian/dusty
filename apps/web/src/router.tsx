@@ -5,9 +5,6 @@ import { getGlobalStartContext } from '@tanstack/react-start'
 import { routeTree } from '#/routeTree.gen'
 
 export function getRouter() {
-  // Fetches and writes made from components (the lists come from route
-  // loaders). Nothing refetches on its own: a list is a snapshot that only
-  // a refresh replaces, so rows never move under the cursor.
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -25,11 +22,7 @@ export function getRouter() {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
     scrollRestoration: true,
-    // For navigations that use restoration, avoid carrying the reader's
-    // current offset into a new history entry.
     scrollToTopSelectors: ['#article-pane'],
-    // On the server, this request's CSP nonce, so every script the shell
-    // renders may run. In the browser there is none to set.
     ssr: { nonce: getGlobalStartContext()?.nonce },
   })
 }

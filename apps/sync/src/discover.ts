@@ -12,11 +12,6 @@ const FEED_TYPES = new Set([
   'application/rdf+xml',
 ])
 
-/**
- * The feed a web page advertises with `<link rel="alternate" type="...">`,
- * as an absolute http(s) URL, or null if it advertises none. The first one
- * listed wins, which is how browsers and readers usually treat it.
- */
 export const findAdvertisedFeed = (
   html: string,
   pageUrl: string

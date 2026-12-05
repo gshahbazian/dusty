@@ -38,7 +38,6 @@ afterEach(async () => {
 
 const BLOG = 'https://blog.example.com'
 
-/** A small web: a blog home page that advertises its feeds, and the feeds. */
 const blogWeb = {
   [`${BLOG}/`]: async () =>
     new Response(await fixture('site.html'), {
@@ -187,7 +186,6 @@ describe('addFeed', () => {
         url: `${BLOG}/rss.xml`,
       },
     })
-    // Refused before fetching anything.
     expect(second.web.requests).toHaveLength(0)
   })
 
@@ -266,7 +264,6 @@ describe('importFeeds', () => {
   test("keeps the old reader's name when it differs from the feed's own", async () => {
     await runImport(entries)
 
-    // Imports run in parallel, so ids don't follow file order; go by URL.
     const rows = (await feeds()).toSorted((a, b) => a.url.localeCompare(b.url))
 
     expect(rows.map((row) => [row.url, row.title, row.customTitle])).toEqual([
@@ -284,7 +281,6 @@ describe('importFeeds', () => {
     expect(results).toMatchObject([
       { status: 'skipped', feed: { url: `${BLOG}/rss.xml` } },
     ])
-    // Its articles keep the read state they had (unread here).
     const stored = await articles()
 
     expect(stored).toHaveLength(3)

@@ -21,7 +21,6 @@ const row = (id: number, url: string | null = `https://a.test/${id}`) =>
 
 const rows = [row(10), row(11), row(12, null), row(13)]
 
-/** A page whose every action is recorded, as `name(args)`. */
 const setup = (state: {
   cursor?: number
   openId?: number | null
@@ -34,7 +33,6 @@ const setup = (state: {
   const record = (name: string) => (value: number | string) =>
     calls.push(`${name}(${value})`)
 
-  /** For actions that take nothing. */
   const called = (name: string) => () => calls.push(name)
 
   const commands = commandsFor({

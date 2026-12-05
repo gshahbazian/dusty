@@ -16,23 +16,12 @@ export type ClaimResult =
   | { readonly claimed: false; readonly reason: 'running' | 'recent' }
 
 export interface ClaimOptions {
-  /** Identifies this run; only it can release the claim. */
   readonly runId: string
   readonly now: number
-  /** How long the claim holds before another run may take over. */
   readonly leaseMs: number
-  /**
-   * Skip if the last run started less than this long ago. Pass 0 to ignore
-   * (the scheduled run does this; it never skips for recency).
-   */
   readonly skipWindowMs: number
 }
 
-/**
- * Atomically claim the right to run a sync. One statement both enforces the
- * skip-if-recent window and stops two runs from overlapping, so concurrent
- * callers cannot both win.
- */
 export const claimSyncRun = async (
   db: Db,
   trigger: SyncTrigger,
@@ -82,12 +71,6 @@ export const claimSyncRun = async (
 
 export type SyncRunOutcome = 'completed' | 'cut_short' | 'failed'
 
-/**
- * Release the claim taken by `claimSyncRun` and record how the run ended.
- * Only the run that holds the claim can release it: if this run's lease ran
- * out and another run claimed the lock since, nothing changes and
- * `released` is false.
- */
 export const finishSyncRun = async (
   db: Db,
   runId: string,
