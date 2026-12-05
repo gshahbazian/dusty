@@ -33,6 +33,8 @@ Read the matching `SKILL.md` before doing these:
   comments, and explanations next to lint directives. Put implementation
   rationale and non-obvious constraints in the relevant Markdown documentation.
   Keep machine directives, required notices, and tool-generated output.
+- Exclude the TanStack route tree and Drizzle migrations and snapshots
+  from Oxlint and Oxfmt. Run both tools on shadcn UI components.
 - Effect is for the sync service. The web app is plain TypeScript and
   React; it calls the sync service through `toRpcAsync`. The one use of
   Effect in the web app is `effect/Schema`, on purpose, to validate what
@@ -82,6 +84,7 @@ Read the matching `SKILL.md` before doing these:
   it. Read state lives in `useUnreadList`: ask `list.isRead(id)`; its
   writes also update the cached article's `readAt`.
 - Application imports are never relative and never end in `.ts` / `.tsx`.
+  Oxlint enforces both.
   Within a package, use `#/…` (its `src/`, from the package's
   `package.json` `imports`; the sync tests also have `#test/…`). Another
   package by its name: `@dusty/db`, `@dusty/sync/contract`,
@@ -90,7 +93,7 @@ Read the matching `SKILL.md` before doing these:
   `~/infra/dev`, `~/alchemy.run`, `~/e2e/helpers`; `alchemy.run.ts` also
   reaches the sync Worker's source with it.
 - File names are kebab-case: `article-list-item.tsx`, `use-unread-list.ts`,
-  `001-project-spec.md`.
+  `001-project-spec.md`. Oxlint enforces this for code.
   The exceptions are names that tools look for (`README.md`, `AGENTS.md`,
   `CLAUDE.md`, `SKILL.md`, `LICENSE`) and TanStack Router's route files
   (`__root.tsx`, `feeds.$feedId.tsx`, the generated `routeTree.gen.ts`).

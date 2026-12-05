@@ -1,6 +1,27 @@
 import cloudflare from '@cloudflare/oxlint-config'
 import { defineConfig } from 'oxlint'
 
+const IMPORT_PATTERNS = [
+  {
+    regex: String.raw`^\.{1,2}/`,
+    message:
+      'Use `#/…` (this package), a package name (`@dusty/db`), or `~/…` (repo root), not a relative path.',
+  },
+  {
+    regex: String.raw`\.tsx?$`,
+    message: 'Leave off the .ts / .tsx extension.',
+  },
+]
+
+const PACKAGE_PATTERNS = [
+  ...IMPORT_PATTERNS,
+  {
+    regex: '^~/(apps|packages)/',
+    message:
+      'Import another package by its name (`@dusty/db`, `@dusty/sync/contract`), not its files.',
+  },
+]
+
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
@@ -14,9 +35,18 @@ export default defineConfig({
     '**/dist/**',
     'packages/db/migrations/**',
   ],
-  jsPlugins: [{ name: 'effect', specifier: './tools/oxlint/effect/index.ts' }],
+  jsPlugins: [
+    '@tanstack/eslint-plugin-router',
+    { name: 'dusty', specifier: './tools/oxlint/no-prose-comments.ts' },
+    { name: 'effect', specifier: './tools/oxlint/effect/index.ts' },
+  ],
   rules: {
+    'dusty/no-prose-comments': 'error',
     'eslint/curly': ['error', 'multi-line'],
+    'eslint/no-restricted-imports': ['error', { patterns: IMPORT_PATTERNS }],
+    'unicorn/filename-case': ['error', { case: 'kebabCase' }],
+    '@tanstack/router/create-route-property-order': 'error',
+    '@tanstack/router/route-param-names': 'error',
     'import/consistent-type-specifier-style': [
       'error',
       'prefer-top-level-if-only-type-imports',
@@ -46,6 +76,15 @@ export default defineConfig({
     'effect/prefer-effect-match': 'error',
   },
   overrides: [
+    {
+      files: ['apps/**', 'packages/**'],
+      rules: {
+        'eslint/no-restricted-imports': [
+          'error',
+          { patterns: PACKAGE_PATTERNS },
+        ],
+      },
+    },
     {
       files: ['apps/web/src/routes/__root.tsx', 'apps/sync/src/http.ts'],
       rules: {

@@ -9,7 +9,7 @@ Run all of them; a change is not done until they pass.
 
 ```sh
 pnpm format:write   # oxfmt (fix formatting)
-pnpm lint:fix       # Cloudflare's Oxlint preset and Dusty's Effect rules
+pnpm lint:fix       # Cloudflare's Oxlint preset and Dusty's local rules
 pnpm check          # format:check + lint + typecheck + unit tests
 ```
 
@@ -22,9 +22,9 @@ pnpm test:e2e
 
 ## Notes
 
-- `oxlint.config.ts` extends `@cloudflare/oxlint-config` and loads the
-  five Effect rules from `tools/oxlint/effect/`. The prose-comment ban in
-  `AGENTS.md` is a repository convention.
+- `oxlint.config.ts` extends `@cloudflare/oxlint-config`, loads the five
+  Effect rules from `tools/oxlint/effect/`, and enforces the prose-comment
+  ban in `AGENTS.md` with `dusty/no-prose-comments`.
 - The preset keeps Dusty's multi-line brace convention, both array type
   spellings and namespace imports for Effect, React, Alchemy and the
   Drizzle schema. Combine types and values from the same module with
@@ -35,8 +35,8 @@ pnpm test:e2e
   value. The lint config accommodates these runtime contracts and
   preserves `instanceof` checks where Dusty narrows DOM, byte stream
   and error objects.
-- The generated shadcn toggle group uses a style assertion for a CSS
-  custom property. `article-html.ts` uses `appendChild` because the
+- The shadcn toggle group uses a style assertion for a CSS custom
+  property. `article-html.ts` uses `appendChild` because the
   Worker and DOM declarations disagree on `Element.append`. The OPML
   browser test suppresses a tsrs diagnostic for `Buffer.from`, which
   passes the standalone TypeScript check.
