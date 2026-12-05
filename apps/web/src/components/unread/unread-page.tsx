@@ -228,9 +228,9 @@ function UnreadSnapshot({
         />
       </aside>
 
-      {/* The router scrolls this to the top on every navigation (router.tsx),
-          so each article opens at its top. */}
+      {/* Each article gets a fresh scroller that starts at the top. */}
       <section
+        key={articleId}
         ref={articleScroll}
         id="article-pane"
         aria-label="Article content"
@@ -239,19 +239,23 @@ function UnreadSnapshot({
           !articleOpen && 'hidden lg:block'
         )}
       >
-        {articleId !== null && <ArticleView articleId={articleId} />}
-        {articleId !== null && (
-          <MobileArticleBar
-            read={openRead}
-            onBack={() => onOpenArticle(null)}
-            onPrevious={neighbors.previous}
-            onNext={neighbors.next}
-            onMarkRead={() => list.markOneRead(articleId)}
-            onMarkUnread={() => list.markOneUnread(articleId)}
-          />
+        {articleId === null ? (
+          <EmptyPane />
+        ) : (
+          <ArticleView articleId={articleId} />
         )}
-        {articleId === null && <EmptyPane />}
       </section>
+
+      {articleId !== null && (
+        <MobileArticleBar
+          read={openRead}
+          onBack={() => onOpenArticle(null)}
+          onPrevious={neighbors.previous}
+          onNext={neighbors.next}
+          onMarkRead={() => list.markOneRead(articleId)}
+          onMarkUnread={() => list.markOneUnread(articleId)}
+        />
+      )}
 
       <NoticeBar
         aboveBar={articleOpen}

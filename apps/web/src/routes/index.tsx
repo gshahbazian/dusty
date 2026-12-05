@@ -24,7 +24,10 @@ function AllUnread() {
       feedId={null}
       articleId={article ?? null}
       onOpenArticle={(id) =>
-        void navigate({ search: { article: id ?? undefined } })
+        void navigate({
+          search: { article: id ?? undefined },
+          resetScroll: false,
+        })
       }
     />
   )

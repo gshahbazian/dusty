@@ -25,10 +25,8 @@ export function getRouter() {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
     scrollRestoration: true,
-    // Opening an article is a navigation, and restoration would carry the
-    // last article's scroll offset over to the next (when it loads fast
-    // enough to keep it). The article pane starts at the top instead, every
-    // time (going Back included: the article loads again).
+    // For navigations that use restoration, avoid carrying the reader's
+    // current offset into a new history entry.
     scrollToTopSelectors: ['#article-pane'],
     // On the server, this request's CSP nonce, so every script the shell
     // renders may run. In the browser there is none to set.

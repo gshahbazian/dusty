@@ -49,6 +49,7 @@ function FeedArticles() {
       onOpenArticle={(id) =>
         void navigate({
           search: (prev) => ({ ...prev, article: id ?? undefined }),
+          resetScroll: false,
         })
       }
     />
