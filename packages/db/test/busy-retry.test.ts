@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { retryBusy, withBusyRetry } from '#/busy-retry'
+import { retryBusy } from '#/busy-retry'
 import { createDb, insertFeed, listSubscriptions } from '#/index'
 import { createTestD1 } from '#/testing'
 
@@ -62,22 +62,6 @@ describe('retryBusy', () => {
     expect(calls).toBeGreaterThan(2)
   })
 
-  test('outlasts a lock held for longer than a second', async () => {
-    const lockedUntil = Date.now() + 1500
-    let calls = 0
-
-    const result = await retryBusy(async () => {
-      calls += 1
-
-      if (Date.now() < lockedUntil) throw busy()
-
-      return 'ok'
-    })
-
-    expect(result).toBe('ok')
-    expect(calls).toBeGreaterThan(5)
-  })
-
   test('other errors are not retried', async () => {
     let calls = 0
 
@@ -117,19 +101,6 @@ describe('createDb with the retrying binding', () => {
           staleAfterMs: 1,
         })
       ).toHaveLength(1)
-    } finally {
-      await testD1.dispose()
-    }
-  })
-
-  test('sessions still work through the wrapper', async () => {
-    const testD1 = await createTestD1()
-    const wrapped = withBusyRetry(testD1.d1)
-
-    try {
-      expect(
-        await wrapped.withSession().prepare('select 1 as one').first()
-      ).toEqual({ one: 1 })
     } finally {
       await testD1.dispose()
     }

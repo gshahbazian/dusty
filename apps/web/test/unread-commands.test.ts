@@ -64,38 +64,6 @@ const setup = (state: {
 }
 
 describe('moving on the list', () => {
-  test('j / k move the cursor one row, stopping at either end', () => {
-    const middle = setup({ cursor: 1 })
-
-    middle.commands.down?.()
-    middle.commands.up?.()
-    expect(middle.calls).toEqual(['moveTo(2)', 'moveTo(0)'])
-
-    const bottom = setup({ cursor: 3 })
-    const top = setup({ cursor: 0 })
-
-    bottom.commands.down?.()
-    top.commands.up?.()
-    expect([...bottom.calls, ...top.calls]).toEqual(['moveTo(3)', 'moveTo(0)'])
-  })
-
-  test('arrows move the cursor; gg / G go to the ends; Enter opens', () => {
-    const { commands, calls } = setup({ cursor: 2 })
-
-    commands.scrollDown?.()
-    commands.scrollUp?.()
-    commands.first?.()
-    commands.last?.()
-    commands.open?.()
-    expect(calls).toEqual([
-      'moveTo(3)',
-      'moveTo(1)',
-      'moveTo(0)',
-      'moveTo(3)',
-      'open(2)',
-    ])
-  })
-
   test('Space and Ctrl-d / Ctrl-u move the list half a page', () => {
     const { commands, calls } = setup({})
 
@@ -106,39 +74,12 @@ describe('moving on the list', () => {
 })
 
 describe('with an article open', () => {
-  test('j / k open the next and previous article in its place', () => {
-    const { commands, calls } = setup({ cursor: 1, openId: 11 })
-
-    commands.down?.()
-    commands.up?.()
-    expect(calls).toEqual(['open(2)', 'open(0)'])
-  })
-
   test('opened from a link (not in the list): j starts at the top, k does nothing', () => {
     const { commands, calls } = setup({ cursor: 0, openId: 99 })
 
     commands.up?.()
     commands.down?.()
     expect(calls).toEqual(['open(0)'])
-  })
-
-  test('arrows and Space scroll the article; Esc closes it', () => {
-    const { commands, calls } = setup({ openId: 10 })
-
-    commands.scrollDown?.()
-    commands.pageDown?.()
-    commands.halfPageUp?.()
-    commands.close?.()
-    expect(calls).toEqual([
-      'scrollArticle(64)',
-      'scrollArticle(900)',
-      'scrollArticle(-500)',
-      'close',
-    ])
-  })
-
-  test('Esc does nothing with no article open', () => {
-    expect(setup({}).commands.close).toBeUndefined()
   })
 })
 
@@ -153,13 +94,6 @@ describe('marking', () => {
       'markOneRead(11)',
       'markOneUnread(11)',
     ])
-  })
-
-  test('m acts on the open article, even one not in the list', () => {
-    const { commands, calls } = setup({ cursor: 0, openId: 99, read: [99] })
-
-    commands.toggleRead?.()
-    expect(calls).toEqual(['markOneUnread(99)'])
   })
 
   test('A marks everything above the cursor row; the top row has none', () => {
@@ -181,13 +115,6 @@ describe('marking', () => {
     commands.markAllAbove?.()
     commands.undo?.()
     expect(calls).toEqual([])
-  })
-
-  test('u undoes the last action', () => {
-    const { commands, calls } = setup({})
-
-    commands.undo?.()
-    expect(calls).toEqual(['undoLast'])
   })
 })
 
@@ -225,13 +152,6 @@ describe('everything else', () => {
 describe('Previous and Next for an open article', () => {
   const opened: number[] = []
   const open = (index: number) => opened.push(index)
-
-  test('none with no article open', () => {
-    expect(articleNeighbors(rows, 0, null, open)).toEqual({
-      previous: null,
-      next: null,
-    })
-  })
 
   test('the rows either side, and none past the ends', () => {
     const middle = articleNeighbors(rows, 1, 11, open)

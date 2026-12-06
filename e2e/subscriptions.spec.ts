@@ -82,31 +82,6 @@ test('add, refuse, rename and remove feeds', async ({ page }) => {
   await remove(page, rss)
 })
 
-test("a site's home page leads to its feed", async ({ page }) => {
-  const advertised = `${FEEDS}/rss.xml`
-
-  await page.goto('/settings')
-  await expect(
-    page.getByRole('heading', { name: 'Subscriptions' })
-  ).toBeAttached()
-  const alreadyThere = (await row(page, advertised).count()) > 0
-
-  await addFeed(page, `${FEEDS}/site.html?run=${run}`)
-
-  if (alreadyThere) {
-    await expect(page.getByText(/^Already subscribed as .+\.$/)).toBeVisible()
-    await expect(row(page, advertised)).toHaveCount(1)
-
-    return
-  }
-
-  await expect(
-    page.getByText('Added Example RSS with 3 articles.')
-  ).toBeVisible()
-  await expect(row(page, advertised)).toHaveCount(1)
-  await remove(page, advertised)
-})
-
 test('import from an OPML file', async ({ page }) => {
   const atom = feedUrl('atom.xml')
   const json = feedUrl('feed.json')

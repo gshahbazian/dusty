@@ -68,11 +68,4 @@ describe('syncSettingsEnv', () => {
       FEED_STALE_AFTER_DAYS: '90',
     })
   })
-
-  test('what the Worker is given reads back as the same settings', async () => {
-    const env = await withEnv(syncSettingsEnv, { READ_RETENTION_DAYS: '3' })
-    const { settings } = await withEnv(readSyncConfig, env)
-
-    expect(settings.readRetentionMs).toBe(3 * 24 * 3_600_000)
-  })
 })

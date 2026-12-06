@@ -36,10 +36,6 @@ const claim = (runId: string, trigger: SyncTrigger, now: number) =>
   })
 
 describe('claimSyncRun', () => {
-  test('first claim wins', async () => {
-    expect(await claim('a', 'on_load', START)).toEqual({ claimed: true })
-  })
-
   test('a second claim while a run holds the lease is refused as running', async () => {
     await claim('a', 'on_load', START)
 

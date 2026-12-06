@@ -191,7 +191,7 @@ bound.
   `]` / `[`.
 - D1: the 5,000-row cap and that counts still count everything.
 - Playwright: a full triage pass by keyboard (move, open, scroll, next
-  article, close, toggle read, `A` with a sync landing in between, undo,
+  article, close, toggle read, `A`, undo,
   refresh with the cursor landing, feed and page jumps, `?`), typing in
   the add-feed field never firing a shortcut, a timed-out `g`, and a
   3,000-article feed where the DOM holds only a few dozen rows and `G`

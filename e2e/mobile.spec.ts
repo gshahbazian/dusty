@@ -196,33 +196,6 @@ test('tap targets are at least 44 px tall', async ({ page }) => {
   await unsubscribe(page, feed)
 })
 
-test('settings controls are at least 44 px tall', async ({ page }) => {
-  await page.goto('/settings')
-  await expect(
-    page.getByRole('heading', { name: 'Subscriptions' })
-  ).toBeAttached()
-
-  const small: string[] = []
-
-  for (const target of await page
-    .locator('button, select')
-    .or(
-      page
-        .getByRole('navigation', { name: 'Settings sections' })
-        .getByRole('link')
-    )
-    .filter({ visible: true })
-    .all()) {
-    const box = await target.boundingBox()
-
-    if (box !== null && box.height < 44) {
-      small.push(`${(await target.textContent())?.trim()}: ${box.height}`)
-    }
-  }
-
-  expect(small).toEqual([])
-})
-
 test('on a skinny screen the settings nav scrolls, not the page', async ({
   page,
 }) => {

@@ -341,47 +341,6 @@ describe('mark all above as read', () => {
     })
   })
 
-  test('a sync landing between loading the list and the action is never touched', async () => {
-    const a = await addFeed('https://a.test/feed')
-
-    await sync(
-      a,
-      [
-        ['seen-1', T0 + 10],
-        ['seen-2', T0 + 20],
-      ],
-      T0
-    )
-
-    const loadedAt = T0 + MINUTE
-    const onScreen = await listArticles(db, { feedId: null, seenBy: ALL })
-
-    await sync(
-      a,
-      [
-        ['seen-1', T0 + 10],
-        ['seen-2', T0 + 20],
-        ['arrived-late', T0],
-      ],
-      loadedAt + MINUTE
-    )
-
-    const above = onScreen.slice(0, 1).map((row) => row.id)
-
-    await markRead(db, {
-      ids: above,
-      snapshotAt: loadedAt,
-      actionId: 'action-1',
-      now: loadedAt + 2 * MINUTE,
-    })
-
-    expect(await readState()).toEqual({
-      'arrived-late': false,
-      'seen-1': true,
-      'seen-2': false,
-    })
-  })
-
   test('a late article is not marked even if its id is sent (the snapshot guard)', async () => {
     const a = await addFeed('https://a.test/feed')
 

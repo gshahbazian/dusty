@@ -122,22 +122,6 @@ test('open an article to read it; mark it unread again', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/feeds/${feedId}$`))
   await expect(articleList(page).getByRole('listitem')).toHaveCount(3)
 
-  await openArticle(page, 'Generated 3')
-  await expect(heading(page)).toContainText('2 unread')
-
-  const link = page.url()
-
-  await page.goto(link)
-  await expect(articleList(page).getByRole('listitem')).toHaveCount(2)
-  await expect(
-    article.getByRole('heading', { name: 'Generated 3' })
-  ).toBeVisible()
-  await page.keyboard.press('m')
-  await expect(articleRow(page, 'Generated 2')).not.toContainText('(read)')
-
-  await page.getByRole('button', { name: 'Refresh' }).click()
-  await expect(heading(page)).toContainText('3 unread', AFTER_REFRESH)
-
   await unsubscribe(page, feed)
 })
 

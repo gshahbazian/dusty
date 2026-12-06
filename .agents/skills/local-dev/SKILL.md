@@ -170,18 +170,16 @@ sync logs. Tests for the sync engine are in
   settings page (`/settings`), and checks that junk in the URL (`?sort=bogus`)
   falls back to the default view. Each run subscribes to its own URLs (the
   feed server ignores the query string, so `rss.xml?run=<id>` is a fresh
-  feed) and removes them again, so it works on any dev database. The one
-  exception is home-page discovery: `site.html` advertises `/rss.xml`
-  itself, so that test uses the plain `/rss.xml`, and removes it only if it
-  added it (a seeded database keeps its own). A run that fails midway can
-  leave a few feeds behind; `reset.sh` clears them.
+  feed) and removes them again, so it works on any dev database. A run
+  that fails midway can leave a few feeds behind. Home-page discovery is
+  covered by the sync suite.
 - `e2e/unread.spec.ts` covers the unread lists: opening an article marks
   it read, marking it unread again, and "mark all above as read" with
   undo, including a sync landing between loading the list and the action
   (the spec's must-have). Each test subscribes to its own generated feed,
   since tests run in parallel; the helpers for that are in `e2e/helpers.ts`.
 - `e2e/keyboard.spec.ts` does a full triage pass by keyboard (moving,
-  reading, `m`, `A` with a sync landing in between, `u`, `r`, `?`, `gs` /
+  reading, `m`, `A`, `u`, `r`, `?`, `gs` /
   `ga`), checks that typing in a field never fires a shortcut and that an
   unfinished `g` times out, and loads a 3,000-article feed to check that
   only a few dozen rows are in the DOM and `G` reaches the last.

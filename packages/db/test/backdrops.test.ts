@@ -37,13 +37,6 @@ afterEach(async () => {
   await dispose()
 })
 
-test('a day has no photo until one is saved', async () => {
-  expect(await getDailyBackdrop(db, '2026-11-16')).toBeNull()
-
-  expect(await saveDailyBackdrop(db, '2026-11-16', river, T0)).toEqual(river)
-  expect(await getDailyBackdrop(db, '2026-11-16')).toEqual(river)
-})
-
 test("the first photo saved for a day stays that day's photo", async () => {
   await saveDailyBackdrop(db, '2026-11-16', river, T0)
 

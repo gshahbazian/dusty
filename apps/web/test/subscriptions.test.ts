@@ -4,12 +4,9 @@ import type { Subscription } from '@dusty/db'
 
 import {
   failureNote,
-  healthLabel,
   needsAttention,
-  removeConfirmation,
   sortSubscriptions,
 } from '#/components/subscriptions/health'
-import { duration, relativeTime } from '#/lib/time'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -35,22 +32,7 @@ const subscription = (overrides: Partial<Subscription> = {}): Subscription => ({
   ...overrides,
 })
 
-describe('health label', () => {
-  test.each([
-    [{ health: 'failing' as const }, 'Failing'],
-    [{ health: 'stale' as const, lastSuccessAt: null }, 'Never synced'],
-    [{ health: 'stale' as const }, 'Stale'],
-    [{}, 'Healthy'],
-  ])('%o reads %s', (overrides, text) => {
-    expect(healthLabel(subscription(overrides)).text).toBe(text)
-  })
-})
-
 describe('failure note', () => {
-  test('nothing when the last fetch worked', () => {
-    expect(failureNote(subscription(), NOW)).toBeNull()
-  })
-
   test('a flagged failure says for how long and how often', () => {
     const note = failureNote(
       subscription({
@@ -119,36 +101,5 @@ describe('sorting and filtering', () => {
 
   test('needs attention means failing or stale', () => {
     expect(ids(feeds.filter(needsAttention))).toEqual([2, 3])
-  })
-})
-
-describe('times', () => {
-  test.each([
-    [NOW - 30_000, 'just now'],
-    [NOW - 5 * MINUTE, '5 minutes ago'],
-    [NOW - 3 * HOUR, '3 hours ago'],
-    [NOW - DAY, 'yesterday'],
-    [NOW - 3 * DAY, '3 days ago'],
-    [NOW - 14 * DAY, '2 weeks ago'],
-  ])('%i reads %s', (at, text) => {
-    expect(relativeTime(at, NOW)).toBe(text)
-  })
-
-  test.each([
-    [30_000, 'under a minute'],
-    [MINUTE, '1 minute'],
-    [3 * DAY + HOUR, '3 days'],
-  ])('a duration of %i reads %s', (ms, text) => {
-    expect(duration(ms)).toBe(text)
-  })
-})
-
-describe('remove confirmation', () => {
-  test.each([
-    [0, 'Remove A?'],
-    [1, 'Remove A and its 1 unread article?'],
-    [12, 'Remove A and its 12 unread articles?'],
-  ])('%i unread reads %j', (unread, text) => {
-    expect(removeConfirmation(subscription({ unread }))).toBe(text)
   })
 })

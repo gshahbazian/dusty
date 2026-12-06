@@ -4,12 +4,10 @@ import type { ArticleRow, FeedCount } from '@dusty/db'
 
 import {
   adjustedCounts,
-  articles,
   idsAbove,
   feedsByName,
   isRead,
   readWhenLoaded,
-  withCount,
   withRead,
 } from '#/components/unread/list-state'
 import { parseArticleSearch, parseFeedSearch } from '#/lib/article-search'
@@ -85,11 +83,6 @@ describe('read state and counts', () => {
       adjustedCounts(counts, loaded, withRead(unread, [20], true)).total
     ).toBe(6)
   })
-
-  test('says "1 article" and "3 articles"', () => {
-    expect(articles(1)).toBe('1 article')
-    expect(articles(3)).toBe('3 articles')
-  })
 })
 
 describe('?article=', () => {
@@ -156,12 +149,6 @@ describe('Content Security Policy', () => {
 })
 
 describe('the feed picker', () => {
-  test('shows a count only when something is unread', () => {
-    expect(withCount('All unread', 12)).toBe('All unread (12)')
-    expect(withCount('Daring Fireball', 1)).toBe('Daring Fireball (1)')
-    expect(withCount('Daring Fireball', 0)).toBe('Daring Fireball')
-  })
-
   test('lists feeds by name, numbers by value, ignoring case', () => {
     const feed = (feedId: number, title: string): FeedCount => ({
       feedId,

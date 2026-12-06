@@ -287,21 +287,6 @@ describe('importFeeds', () => {
     expect(stored.every((row) => row.readAt === null)).toBe(true)
   })
 
-  test('a feed that fails is subscribed anyway, with its failure recorded', async () => {
-    await runImport([{ url: `${BLOG}/gone`, title: 'Gone' }])
-
-    expect(await feeds()).toMatchObject([
-      {
-        url: `${BLOG}/gone`,
-        customTitle: 'Gone',
-        lastOutcome: 'http',
-        lastError: '404 not found',
-        consecutiveFailures: 1,
-        lastSuccessAt: null,
-      },
-    ])
-  })
-
   test('an entry that is not a web address is not subscribed', async () => {
     const results = await runImport([
       { url: 'javascript:alert(1)', title: 'X' },

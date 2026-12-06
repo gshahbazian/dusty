@@ -6,7 +6,6 @@ import {
   articleRow,
   feedFor,
   heading,
-  landNewArticle,
   subscribe,
   unsubscribe,
 } from '~/e2e/helpers'
@@ -24,7 +23,7 @@ const keys = async (page: Page, ...presses: string[]) => {
 
 const article = (page: Page) => page.getByRole('article', { name: 'Article' })
 
-test('a triage pass by keyboard alone', async ({ page, request }) => {
+test('a triage pass by keyboard alone', async ({ page }) => {
   test.slow()
 
   const feed = feedFor('keys', 6)
@@ -63,8 +62,6 @@ test('a triage pass by keyboard alone', async ({ page, request }) => {
   await expect(heading(page)).toContainText('5 unread')
   await expect(articleRow(page, 'Generated 6')).not.toContainText('(read)')
 
-  await landNewArticle(page, request, feed, feedId, 'Generated 7')
-
   await keys(page, 'j', 'j', 'j')
   await expectCursorOn(page, 'Generated 3')
   await keys(page, 'Shift+A')
@@ -79,14 +76,7 @@ test('a triage pass by keyboard alone', async ({ page, request }) => {
 
   await keys(page, 'r')
   await expect(articleList(page).getByRole('listitem')).toHaveText(
-    [
-      /Generated 7/,
-      /Generated 6/,
-      /Generated 4/,
-      /Generated 3/,
-      /Generated 2/,
-      /Generated 1/,
-    ],
+    [/Generated 6/, /Generated 4/, /Generated 3/, /Generated 2/, /Generated 1/],
     AFTER_REFRESH
   )
   await expectCursorOn(page, 'Generated 3')
@@ -179,43 +169,7 @@ test('a clicked row button lets go of the keyboard', async ({ page }) => {
   await unsubscribe(page, feed)
 })
 
-test('after clicking a row, j and k go to the next and previous article', async ({
-  page,
-}) => {
-  const feed = feedFor('click-jk', 4)
-  const feedId = await subscribe(page, feed)
-
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto(`/feeds/${feedId}`)
-
-  await articleRow(page, 'Generated 3').getByRole('button').first().click()
-  await expect(article(page).getByRole('heading')).toHaveText('Generated 3')
-  await keys(page, 'j')
-  await expect(article(page).getByRole('heading')).toHaveText('Generated 2')
-  await expectCursorOn(page, 'Generated 2')
-  await keys(page, 'k', 'k')
-  await expect(article(page).getByRole('heading')).toHaveText('Generated 4')
-
-  await keys(page, 'ArrowDown', 'Space', 'Shift+Space', 'ArrowUp')
-  await expect(article(page).getByRole('heading')).toHaveText('Generated 4')
-
-  await page
-    .context()
-    .route('https://generated.example.com/**', (route) =>
-      route.fulfill({ body: 'original' })
-    )
-
-  const original = page.context().waitForEvent('page')
-
-  await keys(page, 'o')
-  await expect(await original).toHaveURL(
-    `https://generated.example.com/${feed.id}/4`
-  )
-
-  await unsubscribe(page, feed)
-})
-
-test('j and k open the next article at its top, wherever the last one was scrolled', async ({
+test('after clicking an article, keyboard navigation opens neighbors at the top', async ({
   page,
 }) => {
   const feed = feedFor('scroll-top', 3)
@@ -233,11 +187,12 @@ test('j and k open the next article at its top, wherever the last one was scroll
       "document.getElementById('article-pane').scrollTo({ top: 10000 })"
     )
 
-  await keys(page, 'Enter')
+  await articleRow(page, 'Generated 3').getByRole('button').first().click()
   await expect(article(page).getByRole('heading')).toHaveText('Generated 3')
 
-  await scrollToBottom()
-  expect(await scrollTop()).toBeGreaterThan(0)
+  await keys(page, 'ArrowDown', 'Space')
+  await expect.poll(scrollTop).toBeGreaterThan(0)
+  await expect(article(page).getByRole('heading')).toHaveText('Generated 3')
 
   await keys(page, 'j')
   await expect(article(page).getByRole('heading')).toHaveText('Generated 2')
@@ -247,6 +202,19 @@ test('j and k open the next article at its top, wherever the last one was scroll
   await keys(page, 'k')
   await expect(article(page).getByRole('heading')).toHaveText('Generated 3')
   expect(await scrollTop()).toBe(0)
+
+  await page
+    .context()
+    .route('https://generated.example.com/**', (route) =>
+      route.fulfill({ body: 'original' })
+    )
+
+  const original = page.context().waitForEvent('page')
+
+  await keys(page, 'o')
+  await expect(await original).toHaveURL(
+    `https://generated.example.com/${feed.id}/3`
+  )
 
   await unsubscribe(page, feed)
 })

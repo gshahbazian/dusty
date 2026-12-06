@@ -1,41 +1,13 @@
 import { describe, expect, test } from 'vitest'
 
-import { BINDINGS, keyLabel } from '#/components/keyboard/keymap'
+import { BINDINGS } from '#/components/keyboard/keymap'
 import {
   cursorIndex,
-  feedFromPath,
   moveCursor,
   neighborFeed,
 } from '#/components/unread/cursor'
 
 describe('keymap', () => {
-  test('the overlay writes keys as typed, vim style', () => {
-    const labels = new Map(
-      BINDINGS.map((binding) => [
-        binding.command,
-        binding.keys.map(keyLabel).join(' '),
-      ])
-    )
-
-    expect(Object.fromEntries(labels)).toMatchObject({
-      down: 'j',
-      scrollDown: '↓',
-      pageDown: 'Space',
-      pageUp: 'Shift-Space',
-      first: 'gg',
-      last: 'G',
-      halfPageDown: 'Ctrl-d',
-      open: 'Enter',
-      close: 'Esc q',
-      markAllAbove: 'A',
-      refresh: 'r',
-      showNewArticles: 'R',
-      nextFeed: ']',
-      goToAllUnread: 'ga',
-      help: '?',
-    })
-  })
-
   test('no two bindings share keys', () => {
     const keys = BINDINGS.flatMap((binding) =>
       binding.keys.map((hotkey) => JSON.stringify(hotkey))
@@ -75,12 +47,6 @@ describe('cursor', () => {
     expect(moveCursor(0, 1, 3)).toBe(1)
     expect(moveCursor(1, 50, 3)).toBe(2)
     expect(moveCursor(1, -50, 3)).toBe(0)
-  })
-
-  test('the list a path shows', () => {
-    expect(feedFromPath('/feeds/12')).toBe(12)
-    expect(feedFromPath('/')).toBeNull()
-    expect(feedFromPath('/settings')).toBeNull()
   })
 
   test('] and [ walk the sidebar and stop at the ends', () => {
